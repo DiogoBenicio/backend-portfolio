@@ -3,6 +3,7 @@
 import { NpsForm } from '@/components/nps/NpsForm'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { PageLoader } from '@/components/ui/PageLoader'
+import { QueryError } from '@/components/ui/QueryError'
 import { useNpsSummary } from '@/hooks/useNpsSummary'
 import { useNpsResponses } from '@/hooks/useNpsResponses'
 import { getNpsZoneColor, getNpsZoneBg } from '@/lib/utils/npsUtils'
@@ -15,7 +16,12 @@ import { useDeleteNpsResponse } from '@/hooks/useDeleteNpsResponse'
 export default function NpsPage() {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
-  const { data: summary, isLoading } = useNpsSummary('portfolio')
+  const {
+    data: summary,
+    isLoading,
+    error: errorSummary,
+    refetch: refetchSummary,
+  } = useNpsSummary('portfolio')
   const { data: responses } = useNpsResponses('portfolio', 20)
   const {
     mutate: deleteResponse,
@@ -51,6 +57,12 @@ export default function NpsPage() {
           <div className="space-y-4">
             {isLoading ? (
               <PageLoader label="Carregando resultados NPS" />
+            ) : errorSummary ? (
+              <QueryError
+                error={errorSummary}
+                onRetry={() => void refetchSummary()}
+                message="Não foi possível carregar os resultados do NPS."
+              />
             ) : summary ? (
               <>
                 {/* Score principal */}

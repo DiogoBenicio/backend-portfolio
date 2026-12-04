@@ -12,12 +12,11 @@ import { CalendarHeatmap } from '@/components/weather/CalendarHeatmap'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/ui/loadingspinner'
 import { PageLoader } from '@/components/ui/PageLoader'
-import { ErrorMessage } from '@/components/ui/errormessage'
+import { QueryError } from '@/components/ui/QueryError'
 import { useCurrentWeather } from '@/hooks/useCurrentWeather'
 import { useForecast } from '@/hooks/useForecast'
 import { useWeatherSensors } from '@/hooks/useWeatherSensors'
 import { PageContainer } from '@/components/layout/PageContainer'
-import { isRateLimitError } from '@/lib/errors'
 import { OpenMeteoLogo } from '@/components/ui/OpenMeteoLogo'
 import { OpenWeatherLogo } from '@/components/ui/OpenWeatherLogo'
 import { ElasticLogo } from '@/components/ui/ElasticLogo'
@@ -64,16 +63,19 @@ export default function WeatherPage() {
     data: current,
     isLoading: loadingCurrent,
     error: errorCurrent,
+    refetch: refetchCurrent,
   } = useCurrentWeather(city, country)
   const {
     data: forecast,
     isLoading: loadingForecast,
     error: errorForecast,
+    refetch: refetchForecast,
   } = useForecast(city, country)
   const {
     data: sensorData,
     isLoading: loadingSensors,
     error: errorSensors,
+    refetch: refetchSensors,
   } = useWeatherSensors(
     city,
     appliedRange ? toISOParam(appliedRange.from) : '',
@@ -121,8 +123,12 @@ export default function WeatherPage() {
 
         {loadingCurrent ? (
           <PageLoader label="Buscando dados do clima" />
-        ) : errorCurrent && !isRateLimitError(errorCurrent) ? (
-          <ErrorMessage message="Cidade não encontrada ou erro na API. Verifique o nome e tente novamente." />
+        ) : errorCurrent ? (
+          <QueryError
+            error={errorCurrent}
+            onRetry={() => void refetchCurrent()}
+            message="Cidade não encontrada ou erro na API. Verifique o nome e tente novamente."
+          />
         ) : current ? (
           <>
             <CurrentWeatherCard weather={current} />
@@ -139,8 +145,12 @@ export default function WeatherPage() {
                 <CardContent>
                   {loadingForecast ? (
                     <LoadingSpinner size={20} />
-                  ) : errorForecast && !isRateLimitError(errorForecast) ? (
-                    <ErrorMessage message="Erro ao buscar previsão." />
+                  ) : errorForecast ? (
+                    <QueryError
+                      error={errorForecast}
+                      onRetry={() => void refetchForecast()}
+                      message="Erro ao buscar previsão."
+                    />
                   ) : forecast ? (
                     <TemperatureChart forecast={forecast.forecast} />
                   ) : null}
@@ -155,8 +165,14 @@ export default function WeatherPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  {errorForecast && !isRateLimitError(errorForecast) ? (
-                    <ErrorMessage message="Erro ao buscar previsão." />
+                  {loadingForecast ? (
+                    <LoadingSpinner size={20} />
+                  ) : errorForecast ? (
+                    <QueryError
+                      error={errorForecast}
+                      onRetry={() => void refetchForecast()}
+                      message="Erro ao buscar previsão."
+                    />
                   ) : forecast ? (
                     <HumidityChart forecast={forecast.forecast} />
                   ) : null}
@@ -187,8 +203,12 @@ export default function WeatherPage() {
               <CardContent>
                 {loadingSensors ? (
                   <LoadingSpinner size={20} label="Buscando dados do período..." />
-                ) : errorSensors && !isRateLimitError(errorSensors) ? (
-                  <ErrorMessage message="Erro ao buscar dados dos sensores." />
+                ) : errorSensors ? (
+                  <QueryError
+                    error={errorSensors}
+                    onRetry={() => void refetchSensors()}
+                    message="Erro ao buscar dados dos sensores."
+                  />
                 ) : (
                   <SensorChart
                     data={sensorData?.data ?? []}

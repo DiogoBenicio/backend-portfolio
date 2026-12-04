@@ -63,6 +63,7 @@ describe('weatherApi.getHistory', () => {
     await weatherApi.getHistory('Brasília', '2024-01-01', '2024-01-31', 1, 10)
     expect(mockGet).toHaveBeenCalledWith('/history', {
       params: { city: 'Brasília', from: '2024-01-01', to: '2024-01-31', page: 1, size: 10 },
+      timeout: 30000,
     })
   })
 
@@ -71,6 +72,7 @@ describe('weatherApi.getHistory', () => {
     await weatherApi.getHistory('Belém')
     expect(mockGet).toHaveBeenCalledWith('/history', {
       params: { city: 'Belém', from: undefined, to: undefined, page: 0, size: 20 },
+      timeout: 30000,
     })
   })
 })
@@ -133,5 +135,24 @@ describe('weatherApi.getCurrentByCoords', () => {
     })
     expect(JSON.stringify(mockGet.mock.calls[0])).not.toContain('appid')
     expect(result).toEqual({ city: 'Uberlândia', temperature: 28 })
+  })
+})
+
+describe('timeouts por chamada', () => {
+  beforeEach(() => mockGet.mockReset())
+
+  it('/sensors usa timeout de 30 s (gap-fill)', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } })
+    await weatherApi.getSensors('Recife', '2024-01-01T00:00:00Z', '2024-01-02T00:00:00Z')
+    expect(mockGet).toHaveBeenCalledWith('/sensors', expect.objectContaining({ timeout: 30000 }))
+  })
+
+  it('/current e /forecast mantêm o timeout padrão do cliente (sem override)', async () => {
+    mockGet.mockResolvedValue({ data: {} })
+    await weatherApi.getCurrent('Recife')
+    await weatherApi.getForecast('Recife')
+    for (const call of mockGet.mock.calls) {
+      expect(call[1]).not.toHaveProperty('timeout')
+    }
   })
 })

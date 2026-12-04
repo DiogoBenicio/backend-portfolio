@@ -9,6 +9,9 @@ import type {
 } from '@/types/weather'
 import { RateLimitError } from '@/lib/errors'
 
+// Chamadas pesadas (gap-fill no backend) esperam mais que as leves (timeout padrão 10 s)
+const HEAVY_TIMEOUT_MS = 30000
+
 const weatherClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_WEATHER_API_URL ?? '/api/weather',
   timeout: 10000,
@@ -62,12 +65,16 @@ export const weatherApi = {
     page = 0,
     size = 20
   ): Promise<WeatherHistory> =>
-    weatherClient.get('/history', { params: { city, from, to, page, size } }).then((r) => r.data),
+    weatherClient
+      .get('/history', { params: { city, from, to, page, size }, timeout: HEAVY_TIMEOUT_MS })
+      .then((r) => r.data),
 
   getCities: (): Promise<string[]> => weatherClient.get('/cities').then((r) => r.data),
 
   getSensors: (city: string, from: string, to: string): Promise<SensorDataResponse> =>
-    weatherClient.get('/sensors', { params: { city, from, to } }).then((r) => r.data),
+    weatherClient
+      .get('/sensors', { params: { city, from, to }, timeout: HEAVY_TIMEOUT_MS })
+      .then((r) => r.data),
 
   getCalendar: (city: string, year: number, month: number): Promise<CalendarResponse> =>
     weatherClient.get('/calendar', { params: { city, year, month } }).then((r) => r.data),
