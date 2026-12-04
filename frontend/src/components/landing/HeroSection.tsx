@@ -34,30 +34,30 @@ export function HeroSection() {
           {/* Informações */}
           <div className="flex-1">
             <p className="mb-2 text-sm font-medium uppercase tracking-widest text-blue-600 dark:text-blue-400">
-              Full Stack Engineer
+              Software Engineer · Full Stack — Node.js & TypeScript
             </p>
             <h1 className="mb-3 text-4xl font-bold tracking-tight text-gray-900 dark:text-gray-100 md:text-5xl">
               Diogo Silveira Benício
             </h1>
             <p className="mb-6 max-w-xl text-lg text-gray-600 dark:text-gray-300">
-              Node.js • React • Java • ElasticSearch
+              Node.js • TypeScript • AWS • Event-Driven Microservices
               <br />
               <span className="text-base text-gray-500 dark:text-gray-400">
-                Cloud, IoT & Data Platforms — Uberlândia/MG
+                Event-Driven Microservices & Real-Time Data on AWS — Uberlândia/MG
               </span>
             </p>
 
             {/* Tags de tecnologia */}
             <div className="mb-8 flex flex-wrap gap-2">
               {[
-                'Spring Boot',
                 'Node.js',
                 'TypeScript',
-                'Elasticsearch',
+                'NestJS',
                 'AWS',
+                'Amazon SQS',
+                'Amazon EventBridge',
                 'Docker',
-                'Next.js',
-                'Oracle Cloud',
+                'PostgreSQL',
               ].map((tech) => (
                 <span
                   key={tech}

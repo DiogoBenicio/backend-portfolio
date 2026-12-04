@@ -147,7 +147,7 @@ export default function HomePage() {
               Diogo Silveira Benício
             </p>
             <p className="mt-0.5 text-xs dark:text-slate-400">
-              Full Stack Engineer · Uberlândia/MG
+              Software Engineer · Full Stack — Node.js & TypeScript · Uberlândia/MG
             </p>
           </div>
           <div className="flex items-center gap-5 text-xs">
