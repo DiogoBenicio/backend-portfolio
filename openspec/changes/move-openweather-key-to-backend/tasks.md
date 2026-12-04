@@ -25,8 +25,8 @@
 
 - [x] 4.1 Escrever testes Vitest red em `src/__tests__/weatherClient.test.ts` para `weatherApi.geocode`, `reverseGeocode` e `getCurrentByCoords` chamando `/api/weather/*` sem `appid` e verificar que falham
 - [x] 4.2 Implementar os três métodos em `lib/api/weatherClient.ts` e o tipo `GeoLocation` em `types/weather.ts` e verificar com os testes de 4.1 verdes
-- [ ] 4.3 Trocar `useWeatherByCoords` para `weatherApi.getCurrentByCoords` (remover mapeamento OWM e `enabled: !!apiKey`) e verificar que o popup do marcador mostra clima em `make dev`
-- [ ] 4.4 Trocar `CitySearch` para `weatherApi.geocode` (dedup passa a ser do backend) e verificar o autocomplete em `make dev` e na aba Network (sem `openweathermap.org`)
+- [x] 4.3 Trocar `useWeatherByCoords` para `weatherApi.getCurrentByCoords` (remover mapeamento OWM e `enabled: !!apiKey`) e verificar que o popup do marcador mostra clima em `make dev`
+- [x] 4.4 Trocar `CitySearch` para `weatherApi.geocode` (dedup passa a ser do backend) e verificar o autocomplete em `make dev` e na aba Network (sem `openweathermap.org`)
 - [x] 4.5 Em `WeatherMap`, trocar o reverso por `weatherApi.reverseGeocode`, os tiles por `/tiles/owm/<camada>/{z}/{x}/{y}.png`, remover `apiKey` de `WeatherLayers`, `MapClickHandler` e `VelocityLayer` e as condições `apiKey &&`, e verificar com `grep -rn NEXT_PUBLIC_OPENWEATHER frontend/src` vazio
 - [x] 4.6 Rodar `npx prettier --write "src/**/*.{ts,tsx}" && npx next lint && npm test` em `frontend/` e verificar que passam
 
@@ -36,15 +36,24 @@
 - [x] 5.2 Ampliar a whitelist do `envsubst` para `'${DOMAIN} ${OPENWEATHER_API_KEY}'`, falhar o entrypoint se a chave estiver vazia e passar `OPENWEATHER_API_KEY` em `environment:` do nginx no compose, e verificar que o container não sobe sem a variável
 - [x] 5.3 Remover `NEXT_PUBLIC_OPENWEATHER_API_KEY` do `docker-compose.yml`, do `nginx/Dockerfile` e do `frontend/Dockerfile`, e verificar com `grep -rn NEXT_PUBLIC_OPENWEATHER` vazio no repositório
 - [x] 5.4 Adicionar ao `nginx/Dockerfile`, após o `next build`, a verificação que falha o build se `out/` contiver `appid=` seguido de 32 hex, e verificar que o build passa
-- [ ] 5.5 Remover `https://api.openweathermap.org` e `https://tile.openweathermap.org` do `connect-src` em `security-headers.conf` e verificar no browser que não há violação de CSP no mapa
+- [x] 5.5 Remover `https://api.openweathermap.org` e `https://tile.openweathermap.org` do `connect-src` em `security-headers.conf` e verificar no browser que não há violação de CSP no mapa
 - [x] 5.6 Reconstruir com `docker compose up --build -d nginx` e verificar com `curl`: tile válido 200 PNG, camada fora da whitelist 404, `?appid=x` ignorado, segunda requisição com `X-Cache-Status: HIT` (header de debug só no dev), rajada acima do limite 429
 
 ## 6. Verificação integrada (agentes: runner + reviewer)
 
-- [ ] 6.1 Em `make dev`, percorrer busca de cidade, clique no mapa, popup do marcador e as quatro camadas, e verificar na aba Network que nenhuma requisição vai a `openweathermap.org` com `appid`
+- [x] 6.1 Em `make dev`, percorrer busca de cidade, clique no mapa, popup do marcador e as quatro camadas, e verificar na aba Network que nenhuma requisição vai a `openweathermap.org` com `appid`
 - [x] 6.2 Buscar a chave real nos arquivos servidos (`docker compose exec nginx grep -r "$OPENWEATHER_API_KEY" /var/www/frontend`) e verificar que não há ocorrência
-- [ ] 6.3 Revisar o diff com o agente `reviewer` (skills `security-checklist`, `weather-api-patterns`, `gateway-patterns`, `frontend-ui`, `infra-ops`) e verificar que não restam achados `high`
-- [ ] 6.4 Atualizar `security-checklist` e `frontend-ui` removendo a pendência da chave no bundle e verificar com `grep -rn NEXT_PUBLIC_OPENWEATHER .claude/skills` vazio
+- [x] 6.3 Revisar o diff com o agente `reviewer` (skills `security-checklist`, `weather-api-patterns`, `gateway-patterns`, `frontend-ui`, `infra-ops`) e verificar que não restam achados `high`
+- [x] 6.4 Atualizar `security-checklist` e `frontend-ui` removendo a pendência da chave no bundle e verificar com `grep -rn NEXT_PUBLIC_OPENWEATHER .claude/skills` vazio
+
+## 7. Correções da revisão (6.3, balde patch)
+
+- [ ] 7.1 `TtlCache`: não segurar a trava durante o `loader` (single-flight por chave) e verificar com teste de concorrência (miss lento não bloqueia hit de outra chave) — agente: backend
+- [ ] 7.2 Adapter: formatar lat/lon sem notação científica e verificar com teste do adapter para `lat=0.0001` — agente: backend
+- [ ] 7.3 `/geocode`: aplicar o limite de 2–100 caracteres depois do `trim()` e verificar que `q="a "` dá 400 — agente: backend
+- [ ] 7.4 Gateway: o limite de 60/min vale também para variações de caminho (`//`) das rotas de cota e verificar com teste Jest — agente: backend
+- [ ] 7.5 Frontend: `latlng.wrap()` no clique, sem retry em `RateLimitError` no `useWeatherByCoords`, `.then(ok, erro)` no reverso e `trim()` na busca, e verificar com `npm test`/lint — agente: frontend
+- [ ] 7.6 nginx: limitar `x`/`y` a até 6 dígitos sem zero à esquerda, `proxy_cache_valid 400 404 1m`, e guard do Dockerfile com `test -d out`, e verificar com `nginx -t` e `curl` (`/4/0005/8.png` → 404) — agente: deploy
 
 ## Workflow follow-up
 
