@@ -37,6 +37,9 @@ class WeatherControllerValidationTest {
     @Mock private PopulateWeatherUseCase populateWeather;
     @Mock private GetWindFieldUseCase getWindField;
     @Mock private GetDistinctCitiesUseCase getDistinctCities;
+    @Mock private GetCurrentWeatherByCoordsUseCase getCurrentWeatherByCoords;
+    @Mock private GeocodeCityUseCase geocodeCity;
+    @Mock private ReverseGeocodeUseCase reverseGeocode;
     @Mock private WeatherMapper mapper;
 
     private WeatherController controller;
@@ -52,7 +55,8 @@ class WeatherControllerValidationTest {
         controller = new WeatherController(
                 getCurrentWeather, getForecast, getWeatherHistory,
                 refreshWeather, getWeatherSensors, getWeatherCalendar,
-                populateWeather, getWindField, getDistinctCities, mapper
+                populateWeather, getWindField, getDistinctCities,
+                getCurrentWeatherByCoords, geocodeCity, reverseGeocode, mapper
         );
     }
 

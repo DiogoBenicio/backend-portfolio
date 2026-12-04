@@ -34,6 +34,9 @@ public class WeatherController {
     private final PopulateWeatherUseCase populateWeather;
     private final GetWindFieldUseCase getWindField;
     private final GetDistinctCitiesUseCase getDistinctCities;
+    private final GetCurrentWeatherByCoordsUseCase getCurrentWeatherByCoords;
+    private final GeocodeCityUseCase geocodeCity;
+    private final ReverseGeocodeUseCase reverseGeocode;
     private final WeatherMapper mapper;
 
     public WeatherController(
@@ -46,6 +49,9 @@ public class WeatherController {
             PopulateWeatherUseCase populateWeather,
             GetWindFieldUseCase getWindField,
             GetDistinctCitiesUseCase getDistinctCities,
+            GetCurrentWeatherByCoordsUseCase getCurrentWeatherByCoords,
+            GeocodeCityUseCase geocodeCity,
+            ReverseGeocodeUseCase reverseGeocode,
             WeatherMapper mapper
     ) {
         this.getCurrentWeather = getCurrentWeather;
@@ -57,6 +63,9 @@ public class WeatherController {
         this.populateWeather = populateWeather;
         this.getWindField = getWindField;
         this.getDistinctCities = getDistinctCities;
+        this.getCurrentWeatherByCoords = getCurrentWeatherByCoords;
+        this.geocodeCity = geocodeCity;
+        this.reverseGeocode = reverseGeocode;
         this.mapper = mapper;
     }
 
@@ -167,5 +176,36 @@ public class WeatherController {
         }
         var weather = populateWeather.execute(city.trim(), date);
         return ResponseEntity.ok(mapper.toResponse(weather));
+    }
+
+    @GetMapping("/current/by-coords")
+    @Operation(summary = "Clima atual por coordenadas")
+    public ResponseEntity<CurrentWeatherResponse> getCurrentByCoords(
+            @RequestParam @DecimalMin("-90") @DecimalMax("90") double lat,
+            @RequestParam @DecimalMin("-180") @DecimalMax("180") double lon
+    ) {
+        return ResponseEntity.ok(mapper.toResponse(getCurrentWeatherByCoords.execute(lat, lon)));
+    }
+
+    @GetMapping("/geocode")
+    @Operation(summary = "Busca de cidades por nome",
+               description = "Até 6 cidades sem duplicatas (nome normalizado + país).")
+    public ResponseEntity<List<GeoLocationResponse>> geocode(
+            @RequestParam @NotBlank @Size(min = 2, max = CITY_MAX) @Pattern(regexp = CITY_PATTERN) String q
+    ) {
+        return ResponseEntity.ok(geocodeCity.execute(q.trim()).stream()
+                .map(mapper::toGeoLocationResponse)
+                .toList());
+    }
+
+    @GetMapping("/geocode/reverse")
+    @Operation(summary = "Cidade mais próxima de um ponto")
+    public ResponseEntity<List<GeoLocationResponse>> reverseGeocode(
+            @RequestParam @DecimalMin("-90") @DecimalMax("90") double lat,
+            @RequestParam @DecimalMin("-180") @DecimalMax("180") double lon
+    ) {
+        return ResponseEntity.ok(reverseGeocode.execute(lat, lon).stream()
+                .map(mapper::toGeoLocationResponse)
+                .toList());
     }
 }

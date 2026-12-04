@@ -3,6 +3,7 @@ package com.portfolio.weatherapi.adapter.in.web.mapper;
 import com.portfolio.weatherapi.application.dto.*;
 import com.portfolio.weatherapi.domain.model.CityWindData;
 import com.portfolio.weatherapi.domain.model.Forecast;
+import com.portfolio.weatherapi.domain.model.GeoLocation;
 import com.portfolio.weatherapi.domain.model.Weather;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
@@ -30,6 +31,11 @@ public class WeatherMapper {
                 weather.rainfall(),
                 weather.timestamp()
         );
+    }
+
+    public GeoLocationResponse toGeoLocationResponse(GeoLocation geo) {
+        return new GeoLocationResponse(geo.name(), geo.localName(), geo.country(), geo.state(),
+                geo.latitude(), geo.longitude());
     }
 
     public ForecastResponse toResponse(Forecast forecast) {

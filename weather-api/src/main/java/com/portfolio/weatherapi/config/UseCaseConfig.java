@@ -17,6 +17,7 @@ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.netty.http.client.HttpClient;
 
+import java.time.Clock;
 import java.time.Duration;
 
 @Configuration
@@ -82,5 +83,26 @@ public class UseCaseConfig {
     @Bean
     public GetDistinctCitiesUseCase getDistinctCitiesUseCase(WeatherDataRepository repository) {
         return new GetDistinctCitiesService(repository);
+    }
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public GetCurrentWeatherByCoordsUseCase getCurrentWeatherByCoordsUseCase(
+            WeatherProviderClient client, Clock clock) {
+        return new GetCurrentWeatherByCoordsService(client, clock);
+    }
+
+    @Bean
+    public GeocodeCityUseCase geocodeCityUseCase(WeatherProviderClient client, Clock clock) {
+        return new GeocodeCityService(client, clock);
+    }
+
+    @Bean
+    public ReverseGeocodeUseCase reverseGeocodeUseCase(WeatherProviderClient client, Clock clock) {
+        return new ReverseGeocodeService(client, clock);
     }
 }

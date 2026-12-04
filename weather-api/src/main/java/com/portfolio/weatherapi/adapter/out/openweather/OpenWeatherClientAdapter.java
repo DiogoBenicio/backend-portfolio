@@ -2,18 +2,22 @@ package com.portfolio.weatherapi.adapter.out.openweather;
 
 import com.portfolio.weatherapi.adapter.out.openweather.dto.OpenWeatherCurrentResponse;
 import com.portfolio.weatherapi.adapter.out.openweather.dto.OpenWeatherForecastResponse;
+import com.portfolio.weatherapi.adapter.out.openweather.dto.OpenWeatherGeoResponse;
 import com.portfolio.weatherapi.domain.model.CityWindData;
 import com.portfolio.weatherapi.domain.model.Forecast;
 import com.portfolio.weatherapi.domain.model.ForecastDay;
+import com.portfolio.weatherapi.domain.model.GeoLocation;
 import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.out.WeatherProviderClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,7 +31,10 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
     private static final Logger log = LoggerFactory.getLogger(OpenWeatherClientAdapter.class);
     private static final DateTimeFormatter FORECAST_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final String GEO_PATH = "/geo/1.0";
+
     private final WebClient webClient;
+    private final WebClient geoWebClient;
     private final OpenWeatherProperties properties;
 
     public OpenWeatherClientAdapter(WebClient.Builder webClientBuilder, OpenWeatherProperties properties) {
@@ -35,6 +42,97 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
         this.webClient = webClientBuilder
                 .baseUrl(properties.getBaseUrl())
                 .build();
+        this.geoWebClient = webClientBuilder.clone()
+                .baseUrl(geoBaseUrl(properties.getBaseUrl()))
+                .build();
+    }
+
+    /** Deriva a base do geocoding (/geo/1.0) a partir da origem da base-url do clima (/data/2.5). */
+    static String geoBaseUrl(String baseUrl) {
+        URI uri = URI.create(baseUrl);
+        String port = uri.getPort() >= 0 ? ":" + uri.getPort() : "";
+        return uri.getScheme() + "://" + uri.getHost() + port + GEO_PATH;
+    }
+
+    @Override
+    public Weather fetchCurrentWeatherByCoords(double lat, double lon) {
+        log.debug("Fetching current weather by coordinates");
+
+        OpenWeatherCurrentResponse response = webClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/weather")
+                        .queryParam("lat", lat)
+                        .queryParam("lon", lon)
+                        .queryParam("appid", properties.getApiKey())
+                        .queryParam("units", properties.getUnits())
+                        .queryParam("lang", properties.getLang())
+                        .build())
+                .retrieve()
+                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .bodyToMono(OpenWeatherCurrentResponse.class)
+                .block();
+
+        if (response == null) {
+            throw new IllegalStateException("OpenWeather retornou resposta vazia para coordenadas");
+        }
+        return mapToWeather(response);
+    }
+
+    @Override
+    public List<GeoLocation> geocodeDirect(String query, int limit) {
+        log.debug("Geocoding direct (limit {})", limit);
+        List<OpenWeatherGeoResponse> response = geoWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/direct")
+                        .queryParam("q", query)
+                        .queryParam("limit", limit)
+                        .queryParam("appid", properties.getApiKey())
+                        .build())
+                .retrieve()
+                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .bodyToFlux(OpenWeatherGeoResponse.class)
+                .collectList()
+                .block();
+        return mapGeo(response);
+    }
+
+    @Override
+    public List<GeoLocation> geocodeReverse(double lat, double lon, int limit) {
+        log.debug("Geocoding reverse (limit {})", limit);
+        List<OpenWeatherGeoResponse> response = geoWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/reverse")
+                        .queryParam("lat", lat)
+                        .queryParam("lon", lon)
+                        .queryParam("limit", limit)
+                        .queryParam("appid", properties.getApiKey())
+                        .build())
+                .retrieve()
+                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .bodyToFlux(OpenWeatherGeoResponse.class)
+                .collectList()
+                .block();
+        return mapGeo(response);
+    }
+
+    /** Mantém o status HTTP mas descarta URL (com appid) e corpo da mensagem de erro. */
+    private Mono<Throwable> sanitizedError(org.springframework.web.reactive.function.client.ClientResponse resp) {
+        return Mono.just(WebClientResponseException.create(
+                resp.statusCode().value(), "OpenWeather error", resp.headers().asHttpHeaders(), new byte[0], null));
+    }
+
+    private List<GeoLocation> mapGeo(List<OpenWeatherGeoResponse> response) {
+        if (response == null) return List.of();
+        return response.stream()
+                .map(r -> new GeoLocation(
+                        r.name(),
+                        r.localNames() != null && r.localNames().get("pt") != null
+                                ? r.localNames().get("pt") : r.name(),
+                        r.country(),
+                        r.state(),
+                        r.lat(),
+                        r.lon()))
+                .toList();
     }
 
     @Override
