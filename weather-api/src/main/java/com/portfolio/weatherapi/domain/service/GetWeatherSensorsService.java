@@ -82,7 +82,7 @@ public class GetWeatherSensorsService implements GetWeatherSensorsUseCase {
                 lat = current.latitude();
                 lon = current.longitude();
             } catch (Exception e) {
-                log.warn("Gap-fill: não foi possível obter coordenadas para '{}': {}", city, e.getMessage());
+                log.warn("Gap-fill: não foi possível obter coordenadas para '{}': {}", city, e.getClass().getSimpleName());
                 return new SensorsResult(existing, true);
             }
         }
@@ -92,7 +92,7 @@ public class GetWeatherSensorsService implements GetWeatherSensorsUseCase {
         try {
             historical = historicalClient.fetchHistoricalHourly(city, lat, lon, from, to);
         } catch (Exception e) {
-            log.warn("Gap-fill: falha ao buscar Open-Meteo para '{}': {}", city, e.getMessage());
+            log.warn("Gap-fill: falha ao buscar Open-Meteo para '{}': {}", city, e.getClass().getSimpleName());
             return new SensorsResult(existing, true);
         }
 

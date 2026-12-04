@@ -138,6 +138,21 @@ class OpenWeatherClientAdapterGeoTest {
     }
 
     @Test
+    @DisplayName("métodos antigos (clima atual por cidade) preservam o status e não vazam a chave")
+    void shouldSanitizeErrorsOnLegacyMethods() {
+        for (int code : new int[]{404, 429, 500}) {
+            status = code;
+            body = "{\"cod\":" + code + "}";
+
+            assertThatThrownBy(() -> adapter.fetchCurrentWeather("Recife", null))
+                    .isInstanceOfSatisfying(WebClientResponseException.class, ex -> {
+                        assertThat(ex.getStatusCode().value()).isEqualTo(code);
+                        assertThat(ex.getMessage()).doesNotContain(KEY);
+                    });
+        }
+    }
+
+    @Test
     @DisplayName("provedor inacessível lança WebClientRequestException sem a chave")
     void shouldThrowRequestExceptionWhenUnreachable() {
         server.stop(0);

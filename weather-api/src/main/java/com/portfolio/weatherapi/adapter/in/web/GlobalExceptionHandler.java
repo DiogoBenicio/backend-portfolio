@@ -52,8 +52,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(WebClientResponseException.class)
     public ResponseEntity<ErrorResponse> handleWebClientError(
             WebClientResponseException ex, HttpServletRequest req) {
-        log.error("OpenWeather API error: {} {}  [{} {}]",
-                ex.getStatusCode(), ex.getMessage(), req.getMethod(), req.getRequestURI());
+        log.error("OpenWeather API error: {}  [{} {}]",
+                ex.getStatusCode(), req.getMethod(), req.getRequestURI());
         if (ex.getStatusCode().value() == 429) {
             return ResponseEntity.status(429)
                     .body(ErrorResponse.of(429, "Too Many Requests",
@@ -74,8 +74,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(WebClientRequestException.class)
     public ResponseEntity<ErrorResponse> handleWebClientRequestError(
             WebClientRequestException ex, HttpServletRequest req) {
+        Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
         log.error("OpenWeather API inacessível: {}  [{} {}]",
-                ex.getMessage(), req.getMethod(), req.getRequestURI());
+                cause.getClass().getSimpleName(), req.getMethod(), req.getRequestURI());
         return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
                 .body(ErrorResponse.of(504, "Gateway Timeout",
                         "Não foi possível alcançar o provedor de clima. Tente novamente em instantes."));

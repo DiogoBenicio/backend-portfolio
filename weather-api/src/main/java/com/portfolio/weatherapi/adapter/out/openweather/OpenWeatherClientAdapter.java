@@ -180,6 +180,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("lang", properties.getLang())
                         .build())
                 .retrieve()
+                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                 .bodyToMono(OpenWeatherCurrentResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -204,6 +205,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("cnt", days * 8) // API retorna de 3h em 3h (8x por dia)
                         .build())
                 .retrieve()
+                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                 .bodyToMono(OpenWeatherForecastResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -228,6 +230,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("cnt", 40) // máximo: 5 dias × 8 slots de 3h
                         .build())
                 .retrieve()
+                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                 .bodyToMono(OpenWeatherForecastResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -358,6 +361,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                                 .queryParam("units", properties.getUnits())
                                 .build())
                         .retrieve()
+                        .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                         .bodyToMono(OpenWeatherCurrentResponse.class)
                         .filter(r -> r.wind() != null && r.coord() != null)
                         .map(r -> {
@@ -371,7 +375,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                             return new CityWindData(r.name() != null ? r.name() : "", r.coord().lat(), r.coord().lon(), u, v, rain);
                         })
                         .onErrorResume(ex -> {
-                            log.warn("Failed to fetch wind data for city '{}': {}", city, ex.getMessage());
+                            log.warn("Failed to fetch wind data for city '{}': {}", city, ex.getClass().getSimpleName());
                             return Mono.empty();
                         }), 3) // maxConcurrency = 3 to avoid rate-limit 429
                 .collectList()
