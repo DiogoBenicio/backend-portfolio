@@ -57,7 +57,7 @@
 
 ## 8. Decisões pós-revisão (D3 revisado, D8, D9, teto global)
 
-- [ ] 8.1 Frontend: interceptor de `weatherClient`/`npsClient` só bloqueia em 429 com `retryAfterMs` (ou 500 legado com "Muitas requisições"); 429 do provedor vira erro comum, e verificar com testes Vitest para os dois casos — agente: frontend
+- [x] 8.1 Frontend: interceptor de `weatherClient`/`npsClient` só bloqueia em 429 com `retryAfterMs` (ou 500 legado com "Muitas requisições"); 429 do provedor vira erro comum, e verificar com testes Vitest para os dois casos — agente: frontend
 - [ ] 8.2 weather-api: padrão Unicode para `q` do `/geocode` (D9), e verificar com `WeatherControllerGeoValidationTest` (`Łódź` → 200, `<script>` → 400) — agente: backend
 - [ ] 8.3 nginx: entrypoint sem chave registra aviso e tiles respondem 503 (D3 revisado), e verificar subindo a imagem sem a variável (site 200, tile 503) — agente: deploy
 - [ ] 8.4 nginx: teto global de tiles, `proxy_cache_lock on` e `use_stale ... updating http_429`, e verificar com `nginx -t` (dev e prod) e rajada de vários clientes — agente: deploy

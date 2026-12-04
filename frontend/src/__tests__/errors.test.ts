@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { RateLimitError, isRateLimitError } from '@/lib/errors'
+import { RateLimitError, isRateLimitError, isGatewayRateLimit } from '@/lib/errors'
 
 describe('RateLimitError', () => {
   it('deve ter status 429', () => {
@@ -38,5 +38,27 @@ describe('isRateLimitError', () => {
 
   it('deve retornar false para objeto simples', () => {
     expect(isRateLimitError({ status: 429 })).toBe(false)
+  })
+})
+
+describe('isGatewayRateLimit', () => {
+  it('429 com retryAfterMs numerico e rate limit do gateway', () => {
+    expect(isGatewayRateLimit(429, { retryAfterMs: 1000 })).toBe(true)
+  })
+
+  it('429 sem retryAfterMs (provedor) nao e rate limit', () => {
+    expect(isGatewayRateLimit(429, { status: 429, error: 'Too Many Requests' })).toBe(false)
+    expect(isGatewayRateLimit(429, undefined)).toBe(false)
+    expect(isGatewayRateLimit(429, { retryAfterMs: '1000' })).toBe(false)
+  })
+
+  it('500 legado com "Muitas requisições" e rate limit', () => {
+    expect(isGatewayRateLimit(500, { message: 'Muitas requisições' })).toBe(true)
+  })
+
+  it('500 comum e outros status nao sao rate limit', () => {
+    expect(isGatewayRateLimit(500, { message: 'Erro interno' })).toBe(false)
+    expect(isGatewayRateLimit(404, { retryAfterMs: 1000 })).toBe(false)
+    expect(isGatewayRateLimit(undefined, undefined)).toBe(false)
   })
 })

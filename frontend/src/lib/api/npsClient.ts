@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import type { NpsSummary, NpsListResult, NpsResponseItem, SubmitNpsInput } from '@/types/nps'
-import { RateLimitError } from '@/lib/errors'
+import { RateLimitError, isGatewayRateLimit } from '@/lib/errors'
 
 const npsClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_NPS_API_URL ?? '/api/nps',
@@ -11,15 +11,7 @@ const npsClient = axios.create({
 npsClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    const status = error.response?.status
-    const data = error.response?.data as { message?: string } | undefined
-    const isRateLimit =
-      status === 429 ||
-      (status === 500 &&
-        typeof data?.message === 'string' &&
-        data.message.includes('Muitas requisições'))
-
-    if (isRateLimit) {
+    if (isGatewayRateLimit(error.response?.status, error.response?.data)) {
       const retryAfter = error.response?.headers['retry-after'] as string | undefined
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('rate-limit', { detail: { retryAfter } }))

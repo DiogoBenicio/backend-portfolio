@@ -7,7 +7,7 @@ import type {
   CalendarResponse,
   GeoLocation,
 } from '@/types/weather'
-import { RateLimitError } from '@/lib/errors'
+import { RateLimitError, isGatewayRateLimit } from '@/lib/errors'
 
 // Chamadas pesadas (gap-fill no backend) esperam mais que as leves (timeout padrão 10 s)
 const HEAVY_TIMEOUT_MS = 30000
@@ -18,20 +18,10 @@ const weatherClient = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-function isRateLimitAxiosError(error: AxiosError): boolean {
-  if (error.response?.status === 429) return true
-  // Gateway pode retornar 500 com mensagem de rate limit antes do fix ser deployado
-  if (error.response?.status === 500) {
-    const data = error.response.data as { message?: string } | undefined
-    return typeof data?.message === 'string' && data.message.includes('Muitas requisições')
-  }
-  return false
-}
-
 weatherClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (isRateLimitAxiosError(error)) {
+    if (isGatewayRateLimit(error.response?.status, error.response?.data)) {
       const retryAfter = error.response?.headers['retry-after'] as string | undefined
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('rate-limit', { detail: { retryAfter } }))

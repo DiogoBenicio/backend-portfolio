@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { RateLimitError } from '@/lib/errors'
 
 // Captura chamadas feitas pela instância interna do weatherClient
 const mockGet = vi.fn()
@@ -154,5 +155,52 @@ describe('timeouts por chamada', () => {
     for (const call of mockGet.mock.calls) {
       expect(call[1]).not.toHaveProperty('timeout')
     }
+  })
+})
+
+describe('weatherClient interceptor de erro', () => {
+  const handler = () =>
+    mockInterceptors.response.use.mock.calls[0][1] as (e: unknown) => Promise<never>
+  const makeError = (status: number, data: unknown) => ({
+    response: { status, data, headers: { 'retry-after': '60' } },
+  })
+  let listener: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    listener = vi.fn()
+    const fakeWindow = new EventTarget()
+    fakeWindow.addEventListener('rate-limit', listener)
+    vi.stubGlobal('window', fakeWindow)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('429 do gateway (retryAfterMs) rejeita RateLimitError e dispara evento', async () => {
+    await expect(handler()(makeError(429, { retryAfterMs: 3600000 }))).rejects.toBeInstanceOf(
+      RateLimitError
+    )
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('429 do provedor (sem retryAfterMs) rejeita o erro original, sem evento', async () => {
+    const err = makeError(429, {
+      status: 429,
+      error: 'Too Many Requests',
+      message: 'Limite da API externa atingido',
+    })
+    await expect(handler()(err)).rejects.toBe(err)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('500 legado com "Muitas requisições" rejeita RateLimitError e dispara evento', async () => {
+    await expect(
+      handler()(makeError(500, { message: 'Muitas requisições, tente depois' }))
+    ).rejects.toBeInstanceOf(RateLimitError)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('500 comum rejeita o erro original, sem evento', async () => {
+    const err = makeError(500, { message: 'Erro interno' })
+    await expect(handler()(err)).rejects.toBe(err)
+    expect(listener).not.toHaveBeenCalled()
   })
 })
