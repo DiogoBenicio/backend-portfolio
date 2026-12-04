@@ -32,7 +32,14 @@
 ## 6. Verificação integrada (agentes: runner + reviewer)
 - [ ] 6.1 Em `make dev` (ou stack local), abrir `/dashboard/weather`, `/dashboard/map` e `/dashboard/nps`, simular falha/timeout de uma API e verificar que aparece estado de erro tratado em pt-BR, sem a tela "Application error"
 - [ ] 6.2 Reexecutar `/api/weather/sensors` sobre um intervalo já populado (após restart do weather-api) e verificar 200 com a série completa, sem 500 de `weather_data_pkey` nos logs
-- [ ] 6.3 Revisar o diff com o agente `reviewer` (skills `weather-api-patterns`, `frontend-ui`, `gateway-patterns`, `infra-ops`, `bmad-review-edge-case-hunter`) e verificar que não restam achados `high`
+- [x] 6.3 Revisar o diff com o agente `reviewer` (skills `weather-api-patterns`, `frontend-ui`, `gateway-patterns`, `infra-ops`, `bmad-review-edge-case-hunter`) e verificar que não restam achados `high`
+
+## 7. Correções da revisão (agentes: backend + frontend)
+- [ ] 7.1 weather-api: aplicar `.timeout()` por cidade em `fetchWindFieldData` (cidade que estoura é descartada) e reduzir o timeout das chamadas externas de 8 s para 6 s (design D4/D5), com teste que prova o corte no campo de vento
+- [ ] 7.2 weather-api: criar `ProviderResponseException` lançada pelos adapters para resposta vazia/inválida e mapear só ela para 502 (`IllegalStateException` genérica volta ao 500), logando com stack trace, com testes dos dois caminhos
+- [ ] 7.3 weather-api: testes determinísticos em H2 de race (duas transações no mesmo slot, a primeira segura o commit) e de rollback-only (duas gravações do mesmo slot numa transação externa), que falhariam no código antigo, mais um caso com campos nulos (`description`, `icon`, `wind_direction`) e `Instant` lido de volta; adicionar `@Transactional` defensivo no `insertIfAbsent` e corrigir a contagem/log de pontos salvos do gap-fill
+- [ ] 7.4 frontend: exibir erro só quando não há dado (`error && !data`) nos blocos de clima e NPS, criar `src/app/global-error.tsx` e mostrar `QueryError` com retry na lista de respostas do NPS, com testes
+- [ ] 7.5 Rodar `mvn test`, `npx prettier --write "src/**/*.{ts,tsx}" && npx next lint && npm test`, e verificar que passam (exceto os testes red da change `redact-openweather-key-in-logs`, que não são desta change)
 
 ## Workflow follow-up
 - Arquivar a change com `/openspec-archive-change fix-weather-dashboard-resilience` após a implementação e a revisão estarem completas.

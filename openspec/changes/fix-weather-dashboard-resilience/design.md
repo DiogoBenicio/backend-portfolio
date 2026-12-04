@@ -29,11 +29,13 @@ Substituir o check-then-save por um `INSERT ... ON CONFLICT (id) DO NOTHING` nat
 **Nota de implementação**: o SQL ficou `ON CONFLICT DO NOTHING` **sem** o alvo `(id)`, porque o H2 2.2 usado nos testes não aceita o alvo nem em modo PostgreSQL. No PostgreSQL é equivalente enquanto `weather_data` tiver só a PK como constraint única. Se uma nova constraint única for criada, reavaliar (o `DO NOTHING` sem alvo também engoliria conflitos nela).
 
 ### D4 — Timeouts externos explícitos + 502 para resposta vazia/inválida
-Adicionar `.timeout(Duration.ofSeconds(8))` ao `Mono` antes do `.block()` nos adapters OpenWeather e Open-Meteo (garante corte mesmo com streaming lento, independente do `responseTimeout` do HttpClient). Mapear `IllegalStateException` (resposta vazia/inválida) para **502** no `GlobalExceptionHandler`; timeout de provedor continua **504**.
+Adicionar `.timeout(Duration.ofSeconds(6))` ao `Mono` antes de **todo** `.block()`/`.blockOptional()` nos adapters OpenWeather e Open-Meteo (garante corte mesmo com streaming lento, independente do `responseTimeout` do HttpClient). No campo de vento, o timeout é aplicado por cidade e a cidade que estoura é descartada (degrada para resultado parcial). Resposta vazia/inválida do provedor é sinalizada por uma exceção dedicada dos adapters (`ProviderResponseException`) e mapeada para **502** no `GlobalExceptionHandler`; uma `IllegalStateException` genérica continua caindo no 500 (não mascara bug interno como falha de terceiro). Timeout de provedor continua **504**.
+
+**Revisão (pós-implementação):** o valor passou de 8 s para 6 s. Com 8 s, o pior caso do gap-fill do `/sensors` (OpenWeather para obter coordenadas + Open-Meteo, em série) somava ~16 s e estourava os 15 s do gateway, que devolvia 504 antes de a weather-api responder `200 partial=true`. Com 6 s: 6 + 6 = 12 s < 15 s. Decisão do usuário: reduzir os internos em vez de subir o timeout do gateway.
 
 ### D5 — Alinhamento da cadeia de timeouts
 Regra: cada camada externa espera mais que a interna, e o cliente tem orçamento suficiente para o endpoint pesado.
-- weather `WebClient`: 8 s por chamada externa (D4).
+- weather `WebClient`: 6 s por chamada externa (D4; gap-fill no pior caso 6 + 6 = 12 s).
 - gateway `ProxyService`: mantém 15 s.
 - nginx `/api`: mantém 30 s.
 - axios: manter 10 s para endpoints leves (current/forecast) e usar **timeout maior (30 s) só para as chamadas pesadas** (`/sensors`, `/history`) que podem fazer gap-fill, via `config` por-requisição. Assim o usuário espera o gap-fill em vez de receber timeout; e, se ainda falhar, D1 mostra erro tratado.
