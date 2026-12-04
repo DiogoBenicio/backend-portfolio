@@ -5,7 +5,7 @@ Permitir que o frontend encontre cidades por nome e descubra a cidade mais próx
 ## ADDED Requirements
 
 ### Requirement: Busca de cidades por nome
-A weather-api SHALL responder `GET /api/v1/weather/geocode?q=` com até 6 cidades `{ name, localName, country, state, latitude, longitude }` obtidas do geocoding da OpenWeather, sem repetir o mesmo nome normalizado (sem acento, minúsculo) no mesmo país. `q` SHALL ter de 2 a 100 caracteres, casar com o padrão de cidade da API e passar por `trim()`.
+A weather-api SHALL responder `GET /api/v1/weather/geocode?q=` com até 6 cidades `{ name, localName, country, state, latitude, longitude }` obtidas do geocoding da OpenWeather, sem repetir o mesmo nome normalizado (sem acento, minúsculo) no mesmo país. `q` SHALL passar por `trim()` e então ter de 2 a 100 caracteres, aceitando letras de qualquer alfabeto, marcas diacríticas, dígitos, espaço e `,.'-`.
 
 #### Scenario: Busca com resultados
 - **WHEN** o frontend pede `GET /api/weather/geocode?q=Uberl`
@@ -14,6 +14,14 @@ A weather-api SHALL responder `GET /api/v1/weather/geocode?q=` com até 6 cidade
 #### Scenario: Resultados duplicados no provedor
 - **WHEN** a OpenWeather devolve "São Paulo, BR" duas vezes com coordenadas diferentes
 - **THEN** a lista contém só a primeira ocorrência
+
+#### Scenario: Cidade fora do alfabeto latino básico
+- **WHEN** o frontend busca `Łódź` ou `İstanbul`
+- **THEN** a busca é aceita e encaminhada ao provedor
+
+#### Scenario: Termo com símbolos
+- **WHEN** o frontend envia `q=<script>`
+- **THEN** a resposta é HTTP 400 de validação
 
 #### Scenario: Termo curto demais
 - **WHEN** o frontend envia `q=a`

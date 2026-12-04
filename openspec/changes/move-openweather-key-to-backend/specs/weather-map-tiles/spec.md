@@ -20,7 +20,7 @@ O nginx SHALL servir `GET /tiles/owm/<camada>/<z>/<x>/<y>.png` buscando o tile c
 - **THEN** a query string do cliente é descartada e o provedor recebe só a chave do servidor
 
 ### Requirement: Cache de tiles
-Tiles com resposta 200 SHALL ficar em cache no nginx por 1 hora, com tamanho total limitado. Durante uma falha do provedor, o nginx SHALL servir o tile em cache já expirado, se houver.
+Tiles com resposta 200 SHALL ficar em cache no nginx por 1 hora, com tamanho total limitado. Durante uma falha do provedor, inclusive 429 de cota esgotada, o nginx SHALL servir o tile em cache já expirado, se houver, e requisições simultâneas do mesmo tile SHALL gerar uma única busca ao provedor.
 
 #### Scenario: Tile repetido
 - **WHEN** dois usuários abrem a mesma área do mapa em menos de 1 hora
@@ -30,8 +30,8 @@ Tiles com resposta 200 SHALL ficar em cache no nginx por 1 hora, com tamanho tot
 - **WHEN** a OpenWeather está fora e existe uma cópia vencida do tile
 - **THEN** o nginx serve a cópia vencida
 
-### Requirement: Limite de tiles por IP
-O nginx SHALL limitar requisições a `/tiles/` por IP (rajada compatível com o carregamento de uma tela de mapa), respondendo 429 acima do limite. Esse tráfego SHALL NÃO passar pelo gateway e SHALL NÃO disparar o bloqueio de 1 hora do frontend.
+### Requirement: Limite de tiles por IP e global
+O nginx SHALL limitar requisições a `/tiles/` por IP (rajada compatível com o carregamento de uma tela de mapa) e SHALL aplicar também um teto global somando todos os IPs, respondendo 429 acima de qualquer um dos dois. Esse tráfego SHALL NÃO passar pelo gateway e SHALL NÃO disparar o bloqueio de 1 hora do frontend.
 
 #### Scenario: Navegação normal no mapa
 - **WHEN** o usuário arrasta o mapa e carrega cerca de 40 tiles em poucos segundos
@@ -41,9 +41,17 @@ O nginx SHALL limitar requisições a `/tiles/` por IP (rajada compatível com o
 - **WHEN** um script pede centenas de tiles por segundo do mesmo IP
 - **THEN** o excedente recebe HTTP 429
 
+#### Scenario: Varredura distribuída
+- **WHEN** muitos IPs somados ultrapassam o teto global
+- **THEN** o excedente recebe HTTP 429, mesmo que cada IP esteja abaixo do limite individual
+
 ### Requirement: Chave só em tempo de execução
-O nginx SHALL receber a chave da OpenWeather por variável de ambiente do container, em tempo de execução. A chave SHALL NÃO ser argumento de build de nenhuma imagem e SHALL NÃO aparecer em logs de acesso.
+O nginx SHALL receber a chave da OpenWeather por variável de ambiente do container, em tempo de execução. A chave SHALL NÃO ser argumento de build de nenhuma imagem e SHALL NÃO aparecer em logs. Sem a chave, o nginx SHALL subir normalmente, registrar um aviso e responder 503 em `/tiles/owm/*`, mantendo o resto do site no ar.
 
 #### Scenario: Inspeção da imagem
 - **WHEN** alguém roda `docker history` na imagem do nginx
 - **THEN** nenhuma camada contém a chave
+
+#### Scenario: Chave ausente
+- **WHEN** o nginx sobe sem `OPENWEATHER_API_KEY`
+- **THEN** a home, os dashboards e `/api/*` funcionam, e `/tiles/owm/temp_new/4/5/8.png` responde 503
