@@ -7,12 +7,14 @@ import { errorHandler } from "./middleware/errorHandler";
 import { registerMetricsRoutes } from "./routes/metricsRoutes";
 import { registerProxyRoutes } from "./routes/proxyRoutes";
 import { logger, printBanner } from "./utils/logger";
+import { normalizeUrl } from "./utils/normalizeUrl";
 
 async function buildServer() {
   const server = fastify({
     logger: false, // log próprio via utils/logger
     trustProxy: 1, // confiar apenas no primeiro hop (Nginx)
     ignoreTrailingSlash: true,
+    rewriteUrl: (req) => normalizeUrl(req.url ?? "/"),
   });
 
   // ── Plugins ────────────────────────────────────────────────

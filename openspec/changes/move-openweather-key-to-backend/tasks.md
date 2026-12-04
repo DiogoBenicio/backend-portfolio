@@ -48,17 +48,17 @@
 
 ## 7. Correções da revisão (6.3, balde patch)
 
-- [ ] 7.1 `TtlCache`: não segurar a trava durante o `loader` (single-flight por chave) e verificar com teste de concorrência (miss lento não bloqueia hit de outra chave) — agente: backend
-- [ ] 7.2 Adapter: formatar lat/lon sem notação científica e verificar com teste do adapter para `lat=0.0001` — agente: backend
-- [ ] 7.3 `/geocode`: aplicar o limite de 2–100 caracteres depois do `trim()` e verificar que `q="a "` dá 400 — agente: backend
-- [ ] 7.4 Gateway: o limite de 60/min vale também para variações de caminho (`//`) das rotas de cota e verificar com teste Jest — agente: backend
+- [x] 7.1 `TtlCache`: não segurar a trava durante o `loader` (single-flight por chave) e verificar com teste de concorrência (miss lento não bloqueia hit de outra chave) — agente: backend
+- [x] 7.2 Adapter: formatar lat/lon sem notação científica e verificar com teste do adapter para `lat=0.0001` — agente: backend
+- [x] 7.3 `/geocode`: aplicar o limite de 2–100 caracteres depois do `trim()` e verificar que `q="a "` dá 400 — agente: backend
+- [x] 7.4 Gateway: o limite de 60/min vale também para variações de caminho (`//`) das rotas de cota e verificar com teste Jest — agente: backend
 - [x] 7.5 Frontend: `latlng.wrap()` no clique, sem retry em `RateLimitError` no `useWeatherByCoords`, `.then(ok, erro)` no reverso e `trim()` na busca, e verificar com `npm test`/lint — agente: frontend
 - [x] 7.6 nginx: limitar `x`/`y` a até 6 dígitos sem zero à esquerda, `proxy_cache_valid 400 404 1m`, e guard do Dockerfile com `test -d out`, e verificar com `nginx -t` e `curl` (`/4/0005/8.png` → 404) — agente: deploy
 
 ## 8. Decisões pós-revisão (D3 revisado, D8, D9, teto global)
 
 - [x] 8.1 Frontend: interceptor de `weatherClient`/`npsClient` só bloqueia em 429 com `retryAfterMs` (ou 500 legado com "Muitas requisições"); 429 do provedor vira erro comum, e verificar com testes Vitest para os dois casos — agente: frontend
-- [ ] 8.2 weather-api: padrão Unicode para `q` do `/geocode` (D9), e verificar com `WeatherControllerGeoValidationTest` (`Łódź` → 200, `<script>` → 400) — agente: backend
+- [x] 8.2 weather-api: padrão Unicode para `q` do `/geocode` (D9), e verificar com `WeatherControllerGeoValidationTest` (`Łódź` → 200, `<script>` → 400) — agente: backend
 - [x] 8.3 nginx: entrypoint sem chave registra aviso e tiles respondem 503 (D3 revisado), e verificar subindo a imagem sem a variável (site 200, tile 503) — agente: deploy
 - [x] 8.4 nginx: teto global de tiles, `proxy_cache_lock on` e `use_stale ... updating http_429`, e verificar com `nginx -t` (dev e prod) e rajada de vários clientes — agente: deploy
 - [x] 8.5 Documentar em `nginx/architecture.md` a troca do `error_log crit` nos tiles e que as camadas exigem `make dev`, e verificar que o texto cita as duas coisas — agente: deploy

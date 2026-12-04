@@ -21,6 +21,7 @@ jest.mock("../services/ProxyService", () => ({
 import Fastify, { FastifyInstance } from "fastify";
 import rateLimit from "@fastify/rate-limit";
 import { registerProxyRoutes } from "../routes/proxyRoutes";
+import { normalizeUrl } from "../utils/normalizeUrl";
 
 const QUOTA_URLS = [
   "/api/weather/current/by-coords?lat=1&lon=2",
@@ -29,7 +30,11 @@ const QUOTA_URLS = [
 ];
 
 async function buildApp(): Promise<FastifyInstance> {
-  const app = Fastify({ logger: false, ignoreTrailingSlash: true });
+  const app = Fastify({
+    logger: false,
+    ignoreTrailingSlash: true,
+    rewriteUrl: (req) => normalizeUrl(req.url ?? "/"),
+  });
   await app.register(rateLimit, {
     global: true,
     max: 500,
@@ -79,5 +84,34 @@ describe("QUOTA_RATE_LIMIT (60/min compartilhado)", () => {
     }
     const res = await app.inject({ method: "GET", url: QUOTA_URLS[1] });
     expect(res.statusCode).toBe(200);
+  });
+
+  it("barras duplicadas no path contam no mesmo limite de 60/min", async () => {
+    const variants = [
+      "/api/weather//geocode?q=sao",
+      "//api//weather/current//by-coords?lat=1&lon=2",
+      "/api/weather//geocode/reverse?lat=1&lon=2",
+    ];
+    for (let i = 0; i < 60; i++) {
+      const res = await app.inject({
+        method: "GET",
+        url: variants[i % variants.length],
+      });
+      expect(res.statusCode).toBe(200);
+    }
+    const blocked = await app.inject({
+      method: "GET",
+      url: "/api/weather//geocode?q=sao",
+    });
+    expect(blocked.statusCode).toBe(429);
+  });
+});
+
+describe("normalizeUrl", () => {
+  it("colapsa barras só no path e preserva a query", () => {
+    expect(normalizeUrl("/api//weather///geocode?q=a//b")).toBe(
+      "/api/weather/geocode?q=a//b",
+    );
+    expect(normalizeUrl("/api/health")).toBe("/api/health");
   });
 });
