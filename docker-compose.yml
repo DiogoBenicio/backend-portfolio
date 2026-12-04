@@ -137,7 +137,6 @@ services:
       dockerfile: nginx/Dockerfile
       args:
         NGINX_CONF: ${NGINX_CONF:-nginx.dev.conf}
-        NEXT_PUBLIC_OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
     container_name: portfolio-nginx
     restart: unless-stopped
     ports:
@@ -147,6 +146,8 @@ services:
       # Usada pelo entrypoint (envsubst) para renderizar o server_name e os
       # paths dos certificados. Fonte única de verdade do domínio.
       DOMAIN: ${DOMAIN}
+      # Chave dos tiles OpenWeather: só em runtime (envsubst), nunca build arg.
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
     volumes:
       - certbot-certs:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot

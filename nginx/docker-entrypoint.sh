@@ -1,10 +1,15 @@
 #!/bin/sh
 set -e
 
-# Renderiza o config substituindo APENAS ${DOMAIN}.
-# A whitelist '${DOMAIN}' é CRÍTICA: sem ela o envsubst apagaria
+# Renderiza o config substituindo APENAS ${DOMAIN} e ${OPENWEATHER_API_KEY}.
+# A whitelist '${DOMAIN} ${OPENWEATHER_API_KEY}' é CRÍTICA: sem ela o envsubst apagaria
 # as variáveis de runtime do nginx ($host, $uri, $remote_addr, etc).
-envsubst '${DOMAIN}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+if [ -z "${OPENWEATHER_API_KEY}" ]; then
+  echo "ERRO: OPENWEATHER_API_KEY vazia ou ausente. Defina no .env (usada nos tiles /tiles/owm/)." >&2
+  exit 1
+fi
+
+envsubst '${DOMAIN} ${OPENWEATHER_API_KEY}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
 # Falha rápido se o config ficou inválido (ex.: DOMAIN vazio em prod).
 nginx -t

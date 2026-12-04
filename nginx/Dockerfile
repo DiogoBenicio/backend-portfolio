@@ -5,10 +5,8 @@ WORKDIR /app
 
 ARG NEXT_PUBLIC_WEATHER_API_URL=/api/weather
 ARG NEXT_PUBLIC_NPS_API_URL=/api/nps
-ARG NEXT_PUBLIC_OPENWEATHER_API_KEY=
 ENV NEXT_PUBLIC_WEATHER_API_URL=$NEXT_PUBLIC_WEATHER_API_URL
 ENV NEXT_PUBLIC_NPS_API_URL=$NEXT_PUBLIC_NPS_API_URL
-ENV NEXT_PUBLIC_OPENWEATHER_API_KEY=$NEXT_PUBLIC_OPENWEATHER_API_KEY
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY frontend/package*.json ./
@@ -16,6 +14,9 @@ RUN npm install --prefer-offline || npm install
 
 COPY frontend/ .
 RUN npm run build
+
+# Falha o build se alguma chave OpenWeather (appid=32 hex) vazar para o bundle
+RUN if grep -rEq 'appid=[0-9a-f]{32}' out/; then echo 'ERRO: appid OpenWeather encontrado em out/' >&2; exit 1; fi
 
 # ─── Stage 2: nginx servindo arquivos estáticos ───────────────
 FROM nginx:1.27-alpine
