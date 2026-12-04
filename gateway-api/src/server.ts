@@ -3,6 +3,7 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { env } from "./config/env";
 import { registerRequestLogger } from "./middleware/requestLogger";
+import { errorHandler } from "./middleware/errorHandler";
 import { registerMetricsRoutes } from "./routes/metricsRoutes";
 import { registerProxyRoutes } from "./routes/proxyRoutes";
 import { logger, printBanner } from "./utils/logger";
@@ -75,51 +76,7 @@ async function buildServer() {
   registerProxyRoutes(server);
 
   // ── Error handler ──────────────────────────────────────────
-  server.setErrorHandler((error, request, reply) => {
-    const err = error as {
-      statusCode?: number;
-      code?: string;
-      validation?: unknown;
-      message?: string;
-      name?: string;
-      stack?: string;
-    };
-    const status = err.statusCode ?? 500;
-
-    // Erros de validação do Fastify (400)
-    if (err.code === "FST_ERR_VALIDATION" || err.validation) {
-      logger.warn(
-        `Validação falhou: ${err.message ?? "erro desconhecido"}  [${request.method} ${request.url}]`,
-      );
-      return reply.status(422).send({
-        status: 422,
-        error: "Unprocessable Entity",
-        message: err.message ?? "Erro de validação",
-      });
-    }
-
-    if (status >= 500) {
-      logger.error(`Erro interno: ${err.message ?? "erro desconhecido"}`, {
-        method: request.method,
-        url: request.url,
-        ip: request.ip,
-        stack: err.stack,
-      });
-    } else {
-      logger.warn(
-        `Erro ${status}: ${err.message ?? "erro desconhecido"}  [${request.method} ${request.url}]`,
-      );
-    }
-
-    return reply.status(status).send({
-      status,
-      error: err.name ?? "Error",
-      message:
-        status >= 500
-          ? "Erro interno do servidor"
-          : (err.message ?? "Erro interno"),
-    });
-  });
+  server.setErrorHandler(errorHandler);
 
   // Rota não encontrada
   server.setNotFoundHandler((_request, reply) => {
