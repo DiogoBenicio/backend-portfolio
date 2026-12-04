@@ -2,8 +2,8 @@
 
 ## 1. Testes de aceite (agente: test-engineer)
 
-- [ ] 1.1 Escrever testes red com `ListAppender` para `GlobalExceptionHandler` (resposta 500 e conexão recusada com `appid=<chave>` na mensagem) e verificar que falham por encontrar a chave no log
-- [ ] 1.2 Escrever teste red que aplica o padrão de `logging.pattern.console` a uma mensagem e a um stack trace com `appid=` e verificar que falha antes da mudança do padrão
+- [x] 1.1 Escrever testes red com `ListAppender` para `GlobalExceptionHandler` (resposta 500 e conexão recusada com `appid=<chave>` na mensagem) e verificar que falham por encontrar a chave no log
+- [x] 1.2 Escrever teste red que aplica o padrão de `logging.pattern.console` a uma mensagem e a um stack trace com `appid=` e verificar que falha antes da mudança do padrão
 
 ## 2. Implementação (agente: backend)
 
