@@ -37,7 +37,7 @@ public class OpenMeteoClientAdapter implements HistoricalWeatherClient {
             .toFormatter();
 
     /** Orçamento por chamada externa; garante corte mesmo com resposta lenta (streaming). */
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(6);
 
     private final WebClient webClient;
     private final Duration timeout;

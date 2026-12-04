@@ -1,5 +1,6 @@
 package com.portfolio.weatherapi.domain.service;
 
+import com.portfolio.weatherapi.domain.exception.ProviderResponseException;
 import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.in.PopulateWeatherUseCase;
 import com.portfolio.weatherapi.domain.port.out.HistoricalWeatherClient;
@@ -72,7 +73,7 @@ public class PopulateWeatherService implements PopulateWeatherUseCase {
         List<Weather> historical = historicalClient.fetchHistoricalHourly(city, lat, lon, from, to);
 
         if (historical.isEmpty()) {
-            throw new IllegalStateException(
+            throw new ProviderResponseException(
                     "Open-Meteo não retornou dados históricos para '" + city + "' em " + date);
         }
 
@@ -87,7 +88,7 @@ public class PopulateWeatherService implements PopulateWeatherUseCase {
         for (Weather point : historical) {
             repository.save(point);
         }
-        log.info("PopulateWeatherService: {} ponto(s) histórico(s) salvos para '{}' em {}", historical.size(), city, date);
+        log.info("PopulateWeatherService: {} ponto(s) histórico(s) enviados para gravação (idempotente) para '{}' em {}", historical.size(), city, date);
 
         return representative;
     }

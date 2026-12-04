@@ -3,6 +3,7 @@ package com.portfolio.weatherapi.adapter.out.openweather;
 import com.portfolio.weatherapi.adapter.out.openweather.dto.OpenWeatherCurrentResponse;
 import com.portfolio.weatherapi.adapter.out.openweather.dto.OpenWeatherForecastResponse;
 import com.portfolio.weatherapi.adapter.out.openweather.dto.OpenWeatherGeoResponse;
+import com.portfolio.weatherapi.domain.exception.ProviderResponseException;
 import com.portfolio.weatherapi.domain.model.CityWindData;
 import com.portfolio.weatherapi.domain.model.Forecast;
 import com.portfolio.weatherapi.domain.model.ForecastDay;
@@ -39,7 +40,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
 
     private static final String GEO_PATH = "/geo/1.0";
     /** Orçamento por chamada externa; garante corte mesmo com resposta lenta (streaming). */
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(6);
 
     private final WebClient webClient;
     private final WebClient geoWebClient;
@@ -92,7 +93,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                 .block();
 
         if (response == null) {
-            throw new IllegalStateException("OpenWeather retornou resposta vazia para coordenadas");
+            throw new ProviderResponseException("OpenWeather retornou resposta vazia para coordenadas");
         }
         return mapToWeather(response);
     }
@@ -186,7 +187,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                 .block();
 
         if (response == null) {
-            throw new IllegalStateException("OpenWeather retornou resposta vazia para: " + query);
+            throw new ProviderResponseException("OpenWeather retornou resposta vazia para: " + query);
         }
         return mapToWeather(response);
     }
@@ -211,7 +212,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                 .block();
 
         if (response == null) {
-            throw new IllegalStateException("OpenWeather retornou resposta vazia para forecast: " + city);
+            throw new ProviderResponseException("OpenWeather retornou resposta vazia para forecast: " + city);
         }
         return mapToForecast(response, days);
     }
@@ -363,6 +364,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .retrieve()
                         .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                         .bodyToMono(OpenWeatherCurrentResponse.class)
+                        .timeout(timeout)
                         .filter(r -> r.wind() != null && r.coord() != null)
                         .map(r -> {
                             double speedMs = r.wind().speed();
@@ -378,6 +380,9 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                             log.warn("Failed to fetch wind data for city '{}': {}", city, ex.getClass().getSimpleName());
                             return Mono.empty();
                         }), 3) // maxConcurrency = 3 to avoid rate-limit 429
+                // teto global (2x o timeout por chamada): encerra o fluxo preservando o que já chegou,
+                // para ficar abaixo do timeout do gateway (15 s) mesmo com cidades lentas
+                .take(timeout.multipliedBy(2))
                 .collectList()
                 .blockOptional()
                 .orElseGet(List::of);

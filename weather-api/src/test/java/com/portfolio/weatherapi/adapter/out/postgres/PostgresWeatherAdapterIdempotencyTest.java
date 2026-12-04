@@ -8,8 +8,10 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -40,6 +42,11 @@ class PostgresWeatherAdapterIdempotencyTest {
 
     @Autowired private PostgresWeatherAdapter adapter;
     @Autowired private WeatherJpaRepository jpaRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void cleanTable() {
+        jpaRepository.deleteAll();
+    }
 
     private static Weather weather(String city, Instant ts, double temp) {
         return new Weather(city, "BR", -18.9, -48.3,
@@ -100,5 +107,85 @@ class PostgresWeatherAdapterIdempotencyTest {
         pool.shutdownNow();
 
         assertThat(jpaRepository.findAll().stream().filter(e -> e.getCity().equals("Manaus"))).hasSize(1);
+    }
+
+    @Autowired private PlatformTransactionManager txManager;
+
+    @Test
+    @DisplayName("race determinístico: B grava o mesmo slot enquanto A segura o commit; ninguém falha e o valor de A fica")
+    void shouldSerializeTwoTransactionsOnSameSlot() throws Exception {
+        Instant ts = Instant.parse("2025-06-01T09:00:00Z");
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        CountDownLatch aWrote = new CountDownLatch(1);
+        CountDownLatch aMayCommit = new CountDownLatch(1);
+        CountDownLatch bStarted = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> a = pool.submit(() -> tx.executeWithoutResult(s -> {
+                adapter.save(weather("Belem", ts, 11.0));
+                aWrote.countDown();
+                try {
+                    if (!aMayCommit.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("latch");
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }));
+            assertThat(aWrote.await(10, TimeUnit.SECONDS)).isTrue();
+
+            Future<?> b = pool.submit(() -> {
+                bStarted.countDown();
+                tx.executeWithoutResult(s -> adapter.save(weather("Belem", ts, 22.0)));
+            });
+            assertThat(bStarted.await(10, TimeUnit.SECONDS)).isTrue();
+            Thread.sleep(500); // B precisa estar bloqueada na PK de A
+            assertThat(b.isDone()).as("B deve estar bloqueada até A comitar").isFalse();
+
+            aMayCommit.countDown();
+            assertThatCode(() -> a.get(10, TimeUnit.SECONDS)).doesNotThrowAnyException();
+            assertThatCode(() -> b.get(10, TimeUnit.SECONDS)).doesNotThrowAnyException();
+        } finally {
+            aMayCommit.countDown();
+            pool.shutdownNow();
+        }
+
+        List<WeatherEntity> rows = jpaRepository.findAll().stream()
+                .filter(e -> e.getCity().equals("Belem")).toList();
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getTemperature()).isEqualTo(11.0);
+    }
+
+    @Test
+    @DisplayName("duas gravações do mesmo slot numa transação externa comitam sem UnexpectedRollbackException")
+    void shouldNotMarkOuterTransactionRollbackOnly() {
+        Instant ts = Instant.parse("2025-07-01T12:00:00Z");
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+
+        assertThatCode(() -> tx.executeWithoutResult(s -> {
+            adapter.save(weather("Fortaleza", ts, 31.0));
+            adapter.save(weather("Fortaleza", ts, 32.0));
+        })).doesNotThrowAnyException();
+
+        List<WeatherEntity> rows = jpaRepository.findAll().stream()
+                .filter(e -> e.getCity().equals("Fortaleza")).toList();
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getTemperature()).isEqualTo(31.0);
+    }
+
+    @Test
+    @DisplayName("campos nulos (description, icon, windDirection) são gravados e lidos de volta com o Instant preservado")
+    void shouldPersistNullableFields() {
+        Instant ts = Instant.parse("2025-08-01T15:00:00Z");
+        Weather w = new Weather("Natal", "BR", -5.8, -35.2,
+                27.0, 28.0, 70, 1010, 4.0, null,
+                null, null, 3, 0.0, 20.0, 100.0, ts);
+
+        assertThatCode(() -> adapter.save(w)).doesNotThrowAnyException();
+
+        List<Weather> read = adapter.findSensorData("Natal", ts.minusSeconds(1), ts.plusSeconds(1));
+        assertThat(read).hasSize(1);
+        assertThat(read.get(0).description()).isNull();
+        assertThat(read.get(0).icon()).isNull();
+        assertThat(read.get(0).windDirection()).isNull();
+        assertThat(read.get(0).timestamp()).isEqualTo(ts);
     }
 }

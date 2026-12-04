@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -35,6 +36,7 @@ public interface WeatherJpaRepository extends JpaRepository<WeatherEntity, Strin
      * Upsert atômico e livre de race: ignora silenciosamente um slot (id) já existente.
      * Usa ON CONFLICT do PostgreSQL (produção e dev rodam PostgreSQL 15). Retorna 1 se inseriu, 0 se já existia.
      */
+    @Transactional
     @Modifying
     @Query(value = """
             INSERT INTO weather_data (id, city, country, latitude, longitude, temperature, feels_like,

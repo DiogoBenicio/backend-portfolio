@@ -1,6 +1,7 @@
 package com.portfolio.weatherapi.adapter.in.web;
 
 import com.portfolio.weatherapi.application.dto.ErrorResponse;
+import com.portfolio.weatherapi.domain.exception.ProviderResponseException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -82,11 +83,10 @@ public class GlobalExceptionHandler {
                         "Não foi possível alcançar o provedor de clima. Tente novamente em instantes."));
     }
 
-    /** Resposta vazia/inválida do provedor (adapters lançam IllegalStateException): 502, sem detalhes internos. */
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex, HttpServletRequest req) {
-        log.error("Resposta inválida do provedor: {}  [{} {}]",
-                ex.getMessage(), req.getMethod(), req.getRequestURI());
+    /** Resposta vazia/inválida do provedor (ProviderResponseException): 502, sem detalhes internos. */
+    @ExceptionHandler(ProviderResponseException.class)
+    public ResponseEntity<ErrorResponse> handleProviderResponse(ProviderResponseException ex, HttpServletRequest req) {
+        log.error("Resposta inválida do provedor  [{} {}]", req.getMethod(), req.getRequestURI(), ex);
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(ErrorResponse.of(502, "Weather Provider Error",
                         "O provedor de clima retornou uma resposta inválida. Tente novamente em instantes."));

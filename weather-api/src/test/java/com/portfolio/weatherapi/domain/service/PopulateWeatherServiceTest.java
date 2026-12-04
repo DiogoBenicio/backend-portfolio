@@ -96,6 +96,20 @@ class PopulateWeatherServiceTest {
     }
 
     @Test
+    @DisplayName("histórico vazio do Open-Meteo lança ProviderResponseException e não grava nada")
+    void shouldThrowProviderResponseExceptionWhenHistoryIsEmpty() {
+        LocalDate pastDate = LocalDate.now(ZoneOffset.UTC).minusDays(3);
+        when(providerClient.fetchCurrentWeather("Uberlândia", null)).thenReturn(fetchedWeather());
+        when(historicalClient.fetchHistoricalHourly(
+                eq("Uberlândia"), anyDouble(), anyDouble(), any(Instant.class), any(Instant.class)))
+                .thenReturn(List.of());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.execute("Uberlândia", pastDate))
+                .isInstanceOf(com.portfolio.weatherapi.domain.exception.ProviderResponseException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("deve usar historicalClient para datas passadas")
     void shouldUseHistoricalClientForPastDates() {
         LocalDate pastDate = LocalDate.now(ZoneOffset.UTC).minusDays(3);

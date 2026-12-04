@@ -1,6 +1,7 @@
 package com.portfolio.weatherapi.adapter.in.web;
 
 import com.portfolio.weatherapi.application.dto.ErrorResponse;
+import com.portfolio.weatherapi.domain.exception.ProviderResponseException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -126,11 +127,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("IllegalStateException (resposta vazia/inválida do provedor) deve retornar 502 em pt-BR")
-    void shouldReturn502ForIllegalState() {
-        IllegalStateException ex = new IllegalStateException("OpenWeather retornou resposta vazia para: Recife");
+    @DisplayName("ProviderResponseException (resposta vazia/inválida do provedor) deve retornar 502 em pt-BR")
+    void shouldReturn502ForProviderResponse() {
+        ProviderResponseException ex = new ProviderResponseException("OpenWeather retornou resposta vazia para: Recife");
 
-        ResponseEntity<ErrorResponse> response = handler.handleIllegalState(ex, request);
+        ResponseEntity<ErrorResponse> response = handler.handleProviderResponse(ex, request);
         ErrorResponse body = response.getBody();
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
@@ -138,6 +139,37 @@ class GlobalExceptionHandlerTest {
         assertThat(body.status()).isEqualTo(502);
         assertThat(body.message()).isEqualTo("O provedor de clima retornou uma resposta inválida. Tente novamente em instantes.");
         assertThat(body.message()).doesNotContain("Recife");
+    }
+
+    @Test
+    @DisplayName("IllegalStateException genérica não vira 502: cai no handler geral (500)")
+    void shouldReturn500ForGenericIllegalState() {
+        ResponseEntity<ErrorResponse> response =
+                handler.handleGeneral(new IllegalStateException("bug interno"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody().status()).isEqualTo(500);
+        assertThat(response.getBody().message()).doesNotContain("bug interno");
+    }
+
+    @Test
+    @DisplayName("ProviderResponseException é logada com stack trace")
+    void shouldLogProviderResponseWithStackTrace() {
+        ch.qos.logback.classic.Logger logger =
+                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                new ch.qos.logback.core.read.ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            ProviderResponseException ex = new ProviderResponseException("vazio");
+            handler.handleProviderResponse(ex, request);
+            assertThat(appender.list).hasSize(1);
+            assertThat(appender.list.get(0).getThrowableProxy()).isNotNull();
+            assertThat(appender.list.get(0).getThrowableProxy().getMessage()).isEqualTo("vazio");
+        } finally {
+            logger.detachAppender(appender);
+        }
     }
 
     @Test

@@ -97,7 +97,7 @@ public class GetWeatherSensorsService implements GetWeatherSensorsUseCase {
         }
 
         // Persiste apenas slots novos dentro do range (não futuros)
-        int saved = 0;
+        int attempted = 0;
         for (Weather point : historical) {
             Instant slotHour = point.timestamp().truncatedTo(ChronoUnit.HOURS);
             if (slotHour.isAfter(now)) continue;
@@ -106,13 +106,13 @@ public class GetWeatherSensorsService implements GetWeatherSensorsUseCase {
                     && !existingIds.contains(slotId)) {
                 repository.save(point);
                 existingIds.add(slotId);
-                saved++;
+                attempted++;
             }
         }
 
-        log.info("Gap-fill: {} ponto(s) salvos para '{}'", saved, city);
+        log.info("Gap-fill: {} slot(s) novo(s) enviados para gravação (idempotente) para '{}'", attempted, city);
 
-        if (saved == 0) return new SensorsResult(existing, false);
+        if (attempted == 0) return new SensorsResult(existing, false);
 
         return new SensorsResult(repository.findSensorData(city, from, to), false);
     }
