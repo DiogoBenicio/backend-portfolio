@@ -1,4 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import { proxyService } from "../services/ProxyService";
 import { resolveUpstream } from "../config/routeConfig";
 import { logger } from "../utils/logger";
@@ -90,6 +91,27 @@ const HEAVY_RATE_LIMIT = {
   },
 };
 
+// Limite de cota do provedor (OpenWeather): 60 req/min por IP, somado entre
+// by-coords, geocode e geocode/reverse. O @fastify/rate-limit 9.1.0 não tem
+// groupId e conta por rota; por isso as três rotas ficam em um escopo
+// encapsulado com o plugin em modo global (um único contador por IP).
+const QUOTA_RATE_LIMIT_OPTIONS = {
+  global: true,
+  max: 60,
+  timeWindow: "1 minute",
+  keyGenerator: (req: { ip: string }) => req.ip,
+  errorResponseBuilder: (
+    _req: unknown,
+    context: { after: string; ttl: number },
+  ) => ({
+    status: 429,
+    error: "Too Many Requests",
+    message: "Muitas requisições. Aguarde antes de tentar novamente.",
+    retryAfter: context.after,
+    retryAfterMs: context.ttl,
+  }),
+};
+
 export function registerProxyRoutes(server: FastifyInstance): void {
   // Rotas sensíveis com rate limit próprio (300 req/min) — OPTIONS excluído (preflight CORS)
   for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"] as const) {
@@ -112,6 +134,20 @@ export function registerProxyRoutes(server: FastifyInstance): void {
       handler: proxyHandler,
     });
   }
+
+  // Rotas que consomem a cota do provedor — 60 req/min compartilhado, OPTIONS excluído
+  server.register(async (scope) => {
+    await scope.register(rateLimit, QUOTA_RATE_LIMIT_OPTIONS);
+    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"] as const) {
+      for (const url of [
+        "/api/weather/current/by-coords",
+        "/api/weather/geocode",
+        "/api/weather/geocode/reverse",
+      ]) {
+        scope.route({ method, url, handler: proxyHandler });
+      }
+    }
+  });
 
   // NPS com rate limit próprio generoso — OPTIONS excluído
   for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"] as const) {

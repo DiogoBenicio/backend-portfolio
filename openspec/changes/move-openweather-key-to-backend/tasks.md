@@ -16,7 +16,7 @@
 ## 3. gateway-api: limite da cota (agente: backend)
 
 - [x] 3.1 Adicionar teste Jest que faz 61 chamadas a `/api/weather/geocode` via `fastify.inject` e espera 429 no último, com OPTIONS fora do limite, e verificar que falha
-- [ ] 3.2 Criar `QUOTA_RATE_LIMIT` (60/min) em `proxyRoutes.ts` para `current/by-coords`, `geocode` e `geocode/reverse`, registrado antes do catch-all, e verificar com o teste de 3.1 verde
+- [x] 3.2 Criar `QUOTA_RATE_LIMIT` (60/min) em `proxyRoutes.ts` para `current/by-coords`, `geocode` e `geocode/reverse`, registrado antes do catch-all, e verificar com o teste de 3.1 verde
 - [x] 3.3 Rodar `npx prettier --write "src/**/*.{ts,js}" && npx eslint src && npm test` e reconstruir com `docker compose up --build -d gateway-api`, e verificar `docker compose ps` healthy
 
 ## 4. frontend: sem chamadas diretas (agente: frontend)
