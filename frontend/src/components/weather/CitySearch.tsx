@@ -3,14 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Search, MapPin } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-
-interface GeoResult {
-  name: string
-  state?: string
-  country: string
-  lat: number
-  lon: number
-}
+import { weatherApi } from '@/lib/api/weatherClient'
+import type { GeoLocation } from '@/types/weather'
 
 interface CitySearchProps {
   onSearch: (city: string, country?: string) => void
@@ -26,12 +20,11 @@ interface CitySearchProps {
 
 export function CitySearch({ onSearch, onSelectFull, defaultCity = '' }: CitySearchProps) {
   const [query, setQuery] = useState(defaultCity ?? '')
-  const [suggestions, setSuggestions] = useState<GeoResult[]>([])
+  const [suggestions, setSuggestions] = useState<GeoLocation[]>([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [focused, setFocused] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const apiKey = process.env.NEXT_PUBLIC_OPENWEATHER_API_KEY ?? ''
 
   // Fechar dropdown ao clicar fora
   useEffect(() => {
@@ -52,48 +45,29 @@ export function CitySearch({ onSearch, onSelectFull, defaultCity = '' }: CitySea
       return
     }
 
-    const controller = new AbortController()
+    let cancelled = false
     const timer = setTimeout(async () => {
-      if (!apiKey) return
       setLoading(true)
       try {
-        const res = await fetch(
-          `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(query)}&limit=6&appid=${apiKey}`,
-          { signal: controller.signal }
-        )
-        if (!res.ok) return
-        const data: GeoResult[] = await res.json()
-        // Deduplicar: manter apenas o primeiro resultado por nome normalizado+país
-        const normalize = (s: string) =>
-          s
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .trim()
-        const seen = new Set<string>()
-        const unique = data.filter((r) => {
-          const key = `${normalize(r.name)}-${r.country}`
-          if (seen.has(key)) return false
-          seen.add(key)
-          return true
-        })
-        setSuggestions(unique)
-        setOpen(focused && unique.length > 0)
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') setSuggestions([])
+        const data = await weatherApi.geocode(query)
+        if (cancelled) return
+        setSuggestions(data)
+        setOpen(focused && data.length > 0)
+      } catch {
+        if (!cancelled) setSuggestions([])
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }, 350)
 
     return () => {
       clearTimeout(timer)
-      controller.abort()
+      cancelled = true
       setLoading(false)
     }
-  }, [query, apiKey, focused])
+  }, [query, focused])
 
-  function handleSelect(result: GeoResult) {
+  function handleSelect(result: GeoLocation) {
     setQuery('')
     setOpen(false)
     setSuggestions([])
@@ -102,9 +76,9 @@ export function CitySearch({ onSearch, onSelectFull, defaultCity = '' }: CitySea
       onSelectFull({
         name: result.name,
         country: result.country,
-        lat: result.lat,
-        lon: result.lon,
-        state: result.state,
+        lat: result.latitude,
+        lon: result.longitude,
+        state: result.state ?? undefined,
       })
     }
   }
@@ -142,7 +116,7 @@ export function CitySearch({ onSearch, onSelectFull, defaultCity = '' }: CitySea
       {open && suggestions.length > 0 && (
         <ul className="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900 overflow-hidden">
           {suggestions.map((r) => (
-            <li key={`${r.name}-${r.country}-${r.lat}`}>
+            <li key={`${r.name}-${r.country}-${r.latitude}`}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}

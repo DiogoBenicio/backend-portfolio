@@ -13,6 +13,7 @@ import {
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useTheme } from 'next-themes'
+import { weatherApi } from '@/lib/api/weatherClient'
 import { useWeatherByCoords } from '@/hooks/useWeatherByCoords'
 import { useWindField } from '@/hooks/useWindField'
 import { useInmetAlerts, type InmetAlert } from '@/hooks/useInmetAlerts'
@@ -188,7 +189,7 @@ function RainViewerLayer({ pane }: { pane: string }) {
 
 // ── Camada de partículas de vento (leaflet-velocity) ─────────────────────────
 
-function VelocityLayer({ data, apiKey }: { data: unknown; apiKey: string }) {
+function VelocityLayer({ data }: { data: unknown }) {
   const map = useMap()
   const layerRef = useRef<L.Layer | null>(null)
 
@@ -249,7 +250,7 @@ function VelocityLayer({ data, apiKey }: { data: unknown; apiKey: string }) {
         layerRef.current = null
       }
     }
-  }, [map, data, apiKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [map, data]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return null
 }
@@ -361,16 +362,14 @@ function SelectedCityMarker() {
 
 function MapClickHandler({
   onAdd,
-  apiKey,
 }: {
   onAdd: (lat: number, lon: number, label: string, city?: string, country?: string) => void
-  apiKey: string
 }) {
-  const controllerRef = useRef<AbortController | null>(null)
+  const requestIdRef = useRef(0)
 
   useEffect(() => {
     return () => {
-      controllerRef.current?.abort()
+      requestIdRef.current += 1
     }
   }, [])
 
@@ -391,26 +390,17 @@ function MapClickHandler({
       const { lat, lng } = e.latlng
       const coords = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
 
-      if (!apiKey) {
-        onAdd(lat, lng, coords)
-        return
-      }
+      const requestId = ++requestIdRef.current
 
-      controllerRef.current?.abort()
-      const controller = new AbortController()
-      controllerRef.current = controller
-
-      fetch(
-        `https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lng}&limit=1&appid=${apiKey}`,
-        { signal: controller.signal }
-      )
-        .then((r) => r.json())
+      weatherApi
+        .reverseGeocode(lat, lng)
         .then((data) => {
-          const nearest = Array.isArray(data) && data[0]
+          if (requestId !== requestIdRef.current) return
+          const nearest = data[0]
           onAdd(lat, lng, coords, nearest?.name, nearest?.country)
         })
-        .catch((err) => {
-          if ((err as Error).name !== 'AbortError') onAdd(lat, lng, coords)
+        .catch(() => {
+          if (requestId === requestIdRef.current) onAdd(lat, lng, coords)
         })
     },
   })
@@ -668,7 +658,7 @@ function InmetAlertsLayer() {
 
 // ── Camadas meteorológicas ───────────────────────────────────────────────────
 
-function WeatherLayers({ active, apiKey }: { active: Set<LayerId>; apiKey: string }) {
+function WeatherLayers({ active }: { active: Set<LayerId> }) {
   const { data } = useWindField()
 
   return (
@@ -677,7 +667,7 @@ function WeatherLayers({ active, apiKey }: { active: Set<LayerId>; apiKey: strin
         <>
           <RainViewerLayer pane={LAYER_CONFIGS.precipitation_new.paneName} />
           <TileLayer
-            url={`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${apiKey}`}
+            url={`/tiles/owm/precipitation_new/{z}/{x}/{y}.png`}
             opacity={0.55}
             pane={LAYER_CONFIGS.precipitation_new.paneName}
             className="wm-rain-tile"
@@ -692,7 +682,7 @@ function WeatherLayers({ active, apiKey }: { active: Set<LayerId>; apiKey: strin
           return (
             <TileLayer
               key={id}
-              url={`https://tile.openweathermap.org/map/${id}/{z}/{x}/{y}.png?appid=${apiKey}`}
+              url={`/tiles/owm/${id}/{z}/{x}/{y}.png`}
               opacity={cfg.tileOpacity}
               pane={cfg.paneName}
               className={TILE_FILTER_CLASS[id] ?? ''}
@@ -701,9 +691,7 @@ function WeatherLayers({ active, apiKey }: { active: Set<LayerId>; apiKey: strin
           )
         })}
 
-      {active.has('wind_new') && data?.velocityData && (
-        <VelocityLayer data={data.velocityData} apiKey={apiKey} />
-      )}
+      {active.has('wind_new') && data?.velocityData && <VelocityLayer data={data.velocityData} />}
 
       {active.has('alerts_inmet') && <InmetAlertsLayer />}
     </>
@@ -724,7 +712,6 @@ export function WeatherMap({
   const [active, setActive] = useState<Set<LayerId>>(new Set())
   const [markers, setMarkers] = useState<MapMarker[]>([])
   const [flyTo, setFlyTo] = useState<{ lat: number; lon: number } | null>(null)
-  const apiKey = process.env.NEXT_PUBLIC_OPENWEATHER_API_KEY ?? ''
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
 
@@ -839,9 +826,9 @@ export function WeatherMap({
           pane="shadowPane"
         />
 
-        {apiKey && <WeatherLayers active={active} apiKey={apiKey} />}
+        <WeatherLayers active={active} />
 
-        <MapClickHandler onAdd={addMarker} apiKey={apiKey} />
+        <MapClickHandler onAdd={addMarker} />
 
         <SelectedCityMarker />
 
@@ -855,12 +842,8 @@ export function WeatherMap({
 
         {flyTo && <PanToCoords lat={flyTo.lat} lon={flyTo.lon} />}
 
-        {apiKey && (
-          <>
-            <LayerControls active={active} toggle={toggle} />
-            <MapLegend active={active} />
-          </>
-        )}
+        <LayerControls active={active} toggle={toggle} />
+        <MapLegend active={active} />
       </MapContainer>
     </>
   )

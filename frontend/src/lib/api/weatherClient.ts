@@ -5,6 +5,7 @@ import type {
   WeatherHistory,
   SensorDataResponse,
   CalendarResponse,
+  GeoLocation,
 } from '@/types/weather'
 import { RateLimitError } from '@/lib/errors'
 
@@ -41,6 +42,15 @@ weatherClient.interceptors.response.use(
 export const weatherApi = {
   getCurrent: (city: string, country?: string): Promise<CurrentWeather> =>
     weatherClient.get('/current', { params: { city, country } }).then((r) => r.data),
+
+  getCurrentByCoords: (lat: number, lon: number): Promise<CurrentWeather> =>
+    weatherClient.get('/current/by-coords', { params: { lat, lon } }).then((r) => r.data),
+
+  geocode: (q: string): Promise<GeoLocation[]> =>
+    weatherClient.get('/geocode', { params: { q } }).then((r) => r.data),
+
+  reverseGeocode: (lat: number, lon: number): Promise<GeoLocation[]> =>
+    weatherClient.get('/geocode/reverse', { params: { lat, lon } }).then((r) => r.data),
 
   getForecast: (city: string, days = 5, country?: string): Promise<ForecastResponse> =>
     weatherClient.get('/forecast', { params: { city, days, country } }).then((r) => r.data),

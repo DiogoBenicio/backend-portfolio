@@ -72,3 +72,12 @@ export interface WeatherHistory {
   totalElements: number
   totalPages: number
 }
+
+export interface GeoLocation {
+  name: string
+  localName: string | null
+  country: string
+  state: string | null
+  latitude: number
+  longitude: number
+}

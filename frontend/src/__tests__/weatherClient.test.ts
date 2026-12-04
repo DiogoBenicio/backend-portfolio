@@ -85,3 +85,53 @@ describe('weatherApi.getCities', () => {
     expect(result).toEqual(['São Paulo', 'Rio de Janeiro'])
   })
 })
+
+describe('weatherApi.geocode', () => {
+  beforeEach(() => mockGet.mockReset())
+
+  it('deve chamar GET /geocode com params q, sem appid', async () => {
+    const list = [
+      {
+        name: 'Uberlândia',
+        localName: null,
+        country: 'BR',
+        state: 'Minas Gerais',
+        latitude: -18.9,
+        longitude: -48.27,
+      },
+    ]
+    mockGet.mockResolvedValue({ data: list })
+    const result = await weatherApi.geocode('Uberl')
+    expect(mockGet).toHaveBeenCalledWith('/geocode', { params: { q: 'Uberl' } })
+    expect(JSON.stringify(mockGet.mock.calls[0])).not.toContain('appid')
+    expect(result).toEqual(list)
+  })
+})
+
+describe('weatherApi.reverseGeocode', () => {
+  beforeEach(() => mockGet.mockReset())
+
+  it('deve chamar GET /geocode/reverse com lat e lon, sem appid', async () => {
+    mockGet.mockResolvedValue({ data: [] })
+    const result = await weatherApi.reverseGeocode(-18.9, -48.27)
+    expect(mockGet).toHaveBeenCalledWith('/geocode/reverse', {
+      params: { lat: -18.9, lon: -48.27 },
+    })
+    expect(JSON.stringify(mockGet.mock.calls[0])).not.toContain('appid')
+    expect(result).toEqual([])
+  })
+})
+
+describe('weatherApi.getCurrentByCoords', () => {
+  beforeEach(() => mockGet.mockReset())
+
+  it('deve chamar GET /current/by-coords com lat e lon, sem appid', async () => {
+    mockGet.mockResolvedValue({ data: { city: 'Uberlândia', temperature: 28 } })
+    const result = await weatherApi.getCurrentByCoords(-18.9, -48.27)
+    expect(mockGet).toHaveBeenCalledWith('/current/by-coords', {
+      params: { lat: -18.9, lon: -48.27 },
+    })
+    expect(JSON.stringify(mockGet.mock.calls[0])).not.toContain('appid')
+    expect(result).toEqual({ city: 'Uberlândia', temperature: 28 })
+  })
+})
