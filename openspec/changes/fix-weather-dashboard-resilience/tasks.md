@@ -11,7 +11,7 @@
 - [x] 2.3 Mapear `IllegalStateException` (resposta vazia/inválida) para HTTP 502 no `GlobalExceptionHandler` com mensagem pt-BR no contrato `{ status, error, message }`, e verificar com o teste de 1.2 verde
 - [x] 2.4 Validar `OPENWEATHER_API_KEY` no startup (fail-fast via `@PostConstruct`/`@Validated` nas properties de config), e verificar com o teste de 1.3
 - [x] 2.5 Tornar o cache do `GetWindFieldService` seguro para concorrência (`synchronized`/`AtomicReference` com dupla verificação), e verificar com o teste de 1.3 verde
-- [ ] 2.6 Rodar `mvn test` e reconstruir com `docker compose up --build -d weather-api`, e verificar `docker compose ps` healthy e `curl` ao `/api/weather/sensors` retornando 200 (não 500) ao reexecutar sobre dados existentes
+- [x] 2.6 Rodar `mvn test` e reconstruir com `docker compose up --build -d weather-api`, e verificar `docker compose ps` healthy e `curl` ao `/api/weather/sensors` retornando 200 (não 500) ao reexecutar sobre dados existentes
 
 ## 3. gateway-api e nginx: alinhamento de timeouts (agente: deploy)
 - [x] 3.1 Revisar/confirmar os timeouts da cadeia (gateway `ProxyService` 15 s; nginx `/api` `proxy_read_timeout` 30 s) para que cada camada externa espere mais que a interna, ajustando se necessário em `nginx.dev.conf` e `nginx.prod.conf`, e verificar com `nginx -t` no container
@@ -27,11 +27,11 @@
 - [x] 5.3 Tratar `isError`/`isLoading` nos blocos do painel de clima (`src/app/dashboard/weather/page.tsx`) com mensagem pt-BR e "tentar novamente" (`refetch`), corrigindo o estado silenciosamente vazio quando `errorCurrent` é `RateLimitError`, e verificar com o teste de 4.2 verde
 - [x] 5.4 Garantir `throwOnError: false`/estado de erro também nos hooks e telas de map e nps (`/dashboard/map`, `/dashboard/nps`), e verificar que falha de uma query não quebra a página
 - [x] 5.5 Usar timeout axios maior (30 s) só para as chamadas pesadas `/sensors` e `/history` (config por-requisição em `src/lib/api/weatherClient.ts`), mantendo 10 s nas leves, e verificar com teste/curl
-- [ ] 5.6 Rodar `npx prettier --write "src/**/*.{ts,tsx}" && npx next lint && npm test` em `frontend/` e reconstruir `docker compose up --build -d nginx` (static export embutido), e verificar `docker compose ps` healthy
+- [x] 5.6 Rodar `npx prettier --write "src/**/*.{ts,tsx}" && npx next lint && npm test` em `frontend/` e reconstruir `docker compose up --build -d nginx` (static export embutido), e verificar `docker compose ps` healthy
 
 ## 6. Verificação integrada (agentes: runner + reviewer)
 - [ ] 6.1 Em `make dev` (ou stack local), abrir `/dashboard/weather`, `/dashboard/map` e `/dashboard/nps`, simular falha/timeout de uma API e verificar que aparece estado de erro tratado em pt-BR, sem a tela "Application error"
-- [ ] 6.2 Reexecutar `/api/weather/sensors` sobre um intervalo já populado (após restart do weather-api) e verificar 200 com a série completa, sem 500 de `weather_data_pkey` nos logs
+- [x] 6.2 Reexecutar `/api/weather/sensors` sobre um intervalo já populado (após restart do weather-api) e verificar 200 com a série completa, sem 500 de `weather_data_pkey` nos logs
 - [x] 6.3 Revisar o diff com o agente `reviewer` (skills `weather-api-patterns`, `frontend-ui`, `gateway-patterns`, `infra-ops`, `bmad-review-edge-case-hunter`) e verificar que não restam achados `high`
 
 ## 7. Correções da revisão (agentes: backend + frontend)
