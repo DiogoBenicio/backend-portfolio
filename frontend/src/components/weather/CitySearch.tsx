@@ -39,7 +39,8 @@ export function CitySearch({ onSearch, onSelectFull, defaultCity = '' }: CitySea
 
   // Busca com debounce de 350ms
   useEffect(() => {
-    if (query.length < 2) {
+    const term = query.trim()
+    if (term.length < 2) {
       setSuggestions([])
       setOpen(false)
       return
@@ -49,7 +50,7 @@ export function CitySearch({ onSearch, onSelectFull, defaultCity = '' }: CitySea
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
-        const data = await weatherApi.geocode(query)
+        const data = await weatherApi.geocode(term)
         if (cancelled) return
         setSuggestions(data)
         setOpen(focused && data.length > 0)

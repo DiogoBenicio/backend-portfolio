@@ -387,21 +387,21 @@ function MapClickHandler({
       ) {
         return
       }
-      const { lat, lng } = e.latlng
+      const { lat, lng } = e.latlng.wrap()
       const coords = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
 
       const requestId = ++requestIdRef.current
 
-      weatherApi
-        .reverseGeocode(lat, lng)
-        .then((data) => {
+      weatherApi.reverseGeocode(lat, lng).then(
+        (data) => {
           if (requestId !== requestIdRef.current) return
           const nearest = data[0]
           onAdd(lat, lng, coords, nearest?.name, nearest?.country)
-        })
-        .catch(() => {
+        },
+        () => {
           if (requestId === requestIdRef.current) onAdd(lat, lng, coords)
-        })
+        }
+      )
     },
   })
   return null
