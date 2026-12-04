@@ -20,6 +20,8 @@ public class GetWindFieldService implements GetWindFieldUseCase {
 
     private final WeatherProviderClient client;
 
+    private final Object lock = new Object();
+
     private volatile List<CityWindData> cachedResult;
     private volatile Instant cachedAt;
 
@@ -29,12 +31,25 @@ public class GetWindFieldService implements GetWindFieldUseCase {
 
     @Override
     public List<CityWindData> execute() {
-        if (cachedResult != null && cachedAt != null
-                && Duration.between(cachedAt, Instant.now()).compareTo(CACHE_TTL) < 0) {
-            return cachedResult;
+        List<CityWindData> hit = freshCache();
+        if (hit != null) return hit;
+        // Dupla verificação: com cache frio só a primeira thread busca; as demais esperam e reutilizam.
+        synchronized (lock) {
+            hit = freshCache();
+            if (hit != null) return hit;
+            List<CityWindData> fetched = client.fetchWindFieldData(CITIES);
+            cachedResult = fetched;
+            cachedAt = Instant.now();
+            return fetched;
         }
-        cachedResult = client.fetchWindFieldData(CITIES);
-        cachedAt = Instant.now();
-        return cachedResult;
+    }
+
+    private List<CityWindData> freshCache() {
+        List<CityWindData> result = cachedResult;
+        Instant at = cachedAt;
+        if (result != null && at != null && Duration.between(at, Instant.now()).compareTo(CACHE_TTL) < 0) {
+            return result;
+        }
+        return null;
     }
 }

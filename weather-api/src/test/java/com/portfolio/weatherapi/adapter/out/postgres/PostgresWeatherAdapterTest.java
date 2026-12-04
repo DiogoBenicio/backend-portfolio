@@ -53,8 +53,8 @@ class PostgresWeatherAdapterTest {
             adapter.save(weather("São Paulo", ts));
 
             ArgumentCaptor<WeatherEntity> captor = ArgumentCaptor.forClass(WeatherEntity.class);
-            verify(repository).save(captor.capture());
-            assertThat(captor.getValue().getId()).isEqualTo("s-o-paulo-2025-03-15-14");
+            verify(repository).insertIfAbsent(captor.capture());
+            assertThat(captor.getValue().getId()).isEqualTo("sao-paulo-2025-03-15-14");
         }
 
         @Test
@@ -68,7 +68,7 @@ class PostgresWeatherAdapterTest {
             adapter.save(weather("Recife", t2));
 
             ArgumentCaptor<WeatherEntity> captor = ArgumentCaptor.forClass(WeatherEntity.class);
-            verify(repository, times(2)).save(captor.capture());
+            verify(repository, times(2)).insertIfAbsent(captor.capture());
             List<String> ids = captor.getAllValues().stream().map(WeatherEntity::getId).toList();
             assertThat(ids.get(0)).isEqualTo(ids.get(1));
         }
@@ -84,7 +84,7 @@ class PostgresWeatherAdapterTest {
             adapter.save(weather("Recife", t2));
 
             ArgumentCaptor<WeatherEntity> captor = ArgumentCaptor.forClass(WeatherEntity.class);
-            verify(repository, times(2)).save(captor.capture());
+            verify(repository, times(2)).insertIfAbsent(captor.capture());
             List<String> ids = captor.getAllValues().stream().map(WeatherEntity::getId).toList();
             assertThat(ids.get(0)).isNotEqualTo(ids.get(1));
         }
@@ -97,7 +97,7 @@ class PostgresWeatherAdapterTest {
             adapter.save(weather("Uberlândia", ts));
 
             ArgumentCaptor<WeatherEntity> captor = ArgumentCaptor.forClass(WeatherEntity.class);
-            verify(repository).save(captor.capture());
+            verify(repository).insertIfAbsent(captor.capture());
             WeatherEntity e = captor.getValue();
             assertThat(e.getCity()).isEqualTo("Uberlândia");
             assertThat(e.getTemperature()).isEqualTo(28.5);

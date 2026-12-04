@@ -5,9 +5,14 @@ import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.out.HistoricalWeatherClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 
+import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -15,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeoutException;
 
 @Component
 public class OpenMeteoClientAdapter implements HistoricalWeatherClient {
@@ -29,9 +35,19 @@ public class OpenMeteoClientAdapter implements HistoricalWeatherClient {
             .optionalEnd()
             .toFormatter();
 
+    /** Orçamento por chamada externa; garante corte mesmo com resposta lenta (streaming). */
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
+
     private final WebClient webClient;
+    private final Duration timeout;
 
     public OpenMeteoClientAdapter(WebClient.Builder webClientBuilder) {
+        this(webClientBuilder, REQUEST_TIMEOUT);
+    }
+
+    /** Visível para testes: permite um timeout curto. */
+    OpenMeteoClientAdapter(WebClient.Builder webClientBuilder, Duration timeout) {
+        this.timeout = timeout;
         this.webClient = webClientBuilder.baseUrl(BASE_URL).build();
     }
 
@@ -60,6 +76,9 @@ public class OpenMeteoClientAdapter implements HistoricalWeatherClient {
                         .build())
                 .retrieve()
                 .bodyToMono(OpenMeteoResponse.class)
+                .timeout(timeout)
+                .onErrorMap(TimeoutException.class, e -> new WebClientRequestException(
+                        e, HttpMethod.GET, URI.create(BASE_URL), new HttpHeaders()))
                 .block();
 
         if (response == null || response.hourly() == null || response.hourly().time() == null) {

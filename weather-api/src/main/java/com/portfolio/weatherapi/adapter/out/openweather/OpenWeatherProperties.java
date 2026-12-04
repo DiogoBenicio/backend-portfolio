@@ -1,13 +1,17 @@
 package com.portfolio.weatherapi.adapter.out.openweather;
 
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
 
 @Component
+@Validated
 @ConfigurationProperties(prefix = "openweather")
 public class OpenWeatherProperties {
 
+    @NotBlank(message = "OPENWEATHER_API_KEY é obrigatória: defina a chave da OpenWeather no ambiente")
     @NonNull private String apiKey  = "";
     @NonNull private String baseUrl = "https://api.openweathermap.org/data/2.5";
     @NonNull private String units   = "metric";

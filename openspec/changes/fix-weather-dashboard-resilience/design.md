@@ -26,6 +26,8 @@ Criar `src/app/error.tsx` (boundary global do App Router) e, se necessário, `sr
 ### D3 — Gap-fill idempotente via upsert atômico
 Substituir o check-then-save por um `INSERT ... ON CONFLICT (id) DO NOTHING` nativo no adapter (novo método no `WeatherJpaRepository` com `@Modifying @Query(nativeQuery=true)`, ou `saveSlotIfAbsent`). É atômico, livre de race e não gera `UnexpectedRollbackException`. O método `save(Weather)` do port passa a delegar ao upsert. **Alternativa descartada**: manter catch dentro de `@Transactional` — não resolve o rollback-only.
 
+**Nota de implementação**: o SQL ficou `ON CONFLICT DO NOTHING` **sem** o alvo `(id)`, porque o H2 2.2 usado nos testes não aceita o alvo nem em modo PostgreSQL. No PostgreSQL é equivalente enquanto `weather_data` tiver só a PK como constraint única. Se uma nova constraint única for criada, reavaliar (o `DO NOTHING` sem alvo também engoliria conflitos nela).
+
 ### D4 — Timeouts externos explícitos + 502 para resposta vazia/inválida
 Adicionar `.timeout(Duration.ofSeconds(8))` ao `Mono` antes do `.block()` nos adapters OpenWeather e Open-Meteo (garante corte mesmo com streaming lento, independente do `responseTimeout` do HttpClient). Mapear `IllegalStateException` (resposta vazia/inválida) para **502** no `GlobalExceptionHandler`; timeout de provedor continua **504**.
 

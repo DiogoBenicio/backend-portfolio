@@ -126,6 +126,21 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("IllegalStateException (resposta vazia/inválida do provedor) deve retornar 502 em pt-BR")
+    void shouldReturn502ForIllegalState() {
+        IllegalStateException ex = new IllegalStateException("OpenWeather retornou resposta vazia para: Recife");
+
+        ResponseEntity<ErrorResponse> response = handler.handleIllegalState(ex, request);
+        ErrorResponse body = response.getBody();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertNotNull(body);
+        assertThat(body.status()).isEqualTo(502);
+        assertThat(body.message()).isEqualTo("O provedor de clima retornou uma resposta inválida. Tente novamente em instantes.");
+        assertThat(body.message()).doesNotContain("Recife");
+    }
+
+    @Test
     @DisplayName("IllegalArgumentException deve retornar 400 com a mensagem da exceção")
     void shouldReturn400ForIllegalArgument() {
         IllegalArgumentException ex = new IllegalArgumentException("Argumento inválido: days must be between 1 and 5");

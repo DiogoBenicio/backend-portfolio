@@ -81,6 +81,16 @@ public class GlobalExceptionHandler {
                         "Não foi possível alcançar o provedor de clima. Tente novamente em instantes."));
     }
 
+    /** Resposta vazia/inválida do provedor (adapters lançam IllegalStateException): 502, sem detalhes internos. */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex, HttpServletRequest req) {
+        log.error("Resposta inválida do provedor: {}  [{} {}]",
+                ex.getMessage(), req.getMethod(), req.getRequestURI());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(ErrorResponse.of(502, "Weather Provider Error",
+                        "O provedor de clima retornou uma resposta inválida. Tente novamente em instantes."));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity.badRequest()

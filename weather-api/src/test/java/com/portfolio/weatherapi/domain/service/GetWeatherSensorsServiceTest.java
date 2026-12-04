@@ -89,7 +89,7 @@ class GetWeatherSensorsServiceTest {
         assertThat(result.data()).hasSize(3);
         assertThat(result.partial()).isFalse();
         verify(historicalClient, times(1)).fetchHistoricalHourly(eq("Uberlândia"), anyDouble(), anyDouble(), any(), any());
-        verify(repository, times(2)).save(any());
+        verify(repository, times(3)).save(any());
     }
 
     @Test

@@ -4,7 +4,6 @@ import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.out.WeatherDataRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -79,17 +78,10 @@ public class PostgresWeatherAdapter implements WeatherDataRepository {
 
     @Override
     @Transactional
-    @SuppressWarnings("null")
     public void save(Weather weather) {
-        WeatherEntity entity = toEntity(weather);
-        try {
-            // BUG M5: catch concurrent insert race condition — idempotent by design
-            if (!repository.existsById(entity.getId())) {
-                repository.save(entity);
-            }
-        } catch (DataIntegrityViolationException ignored) {
-            // ID already inserted by a concurrent thread — safe to ignore
-        }
+        // INSERT ... ON CONFLICT DO NOTHING: idempotente e atômico, sem check-then-save nem
+        // violação de PK (que marcaria a transação como rollback-only).
+        repository.insertIfAbsent(toEntity(weather));
     }
 
     @Override

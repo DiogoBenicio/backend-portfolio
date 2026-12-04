@@ -11,18 +11,23 @@ import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.out.WeatherProviderClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 @Component
@@ -32,12 +37,22 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
     private static final DateTimeFormatter FORECAST_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final String GEO_PATH = "/geo/1.0";
+    /** Orçamento por chamada externa; garante corte mesmo com resposta lenta (streaming). */
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
 
     private final WebClient webClient;
     private final WebClient geoWebClient;
     private final OpenWeatherProperties properties;
+    private final Duration timeout;
 
     public OpenWeatherClientAdapter(WebClient.Builder webClientBuilder, OpenWeatherProperties properties) {
+        this(webClientBuilder, properties, REQUEST_TIMEOUT);
+    }
+
+    /** Visível para testes: permite um timeout curto. */
+    OpenWeatherClientAdapter(WebClient.Builder webClientBuilder, OpenWeatherProperties properties,
+                             Duration timeout) {
+        this.timeout = timeout;
         this.properties = properties;
         this.webClient = webClientBuilder
                 .baseUrl(properties.getBaseUrl())
@@ -70,6 +85,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                 .retrieve()
                 .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                 .bodyToMono(OpenWeatherCurrentResponse.class)
+                .transform(this::withTimeout)
                 .block();
 
         if (response == null) {
@@ -92,6 +108,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                 .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                 .bodyToFlux(OpenWeatherGeoResponse.class)
                 .collectList()
+                .transform(this::withTimeout)
                 .block();
         return mapGeo(response);
     }
@@ -111,8 +128,19 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                 .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
                 .bodyToFlux(OpenWeatherGeoResponse.class)
                 .collectList()
+                .transform(this::withTimeout)
                 .block();
         return mapGeo(response);
+    }
+
+    /**
+     * Aplica o timeout explícito. O TimeoutException do Reactor é checked e viraria 500;
+     * convertemos para WebClientRequestException (mapeada para 504), sem URL/query (appid).
+     */
+    private <T> Mono<T> withTimeout(Mono<T> mono) {
+        return mono.timeout(timeout)
+                .onErrorMap(TimeoutException.class, e -> new WebClientRequestException(
+                        e, HttpMethod.GET, URI.create(properties.getBaseUrl()), new HttpHeaders()));
     }
 
     /** Mantém o status HTTP mas descarta URL (com appid) e corpo da mensagem de erro. */
@@ -150,6 +178,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .build())
                 .retrieve()
                 .bodyToMono(OpenWeatherCurrentResponse.class)
+                .transform(this::withTimeout)
                 .block();
 
         if (response == null) {
@@ -173,6 +202,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .build())
                 .retrieve()
                 .bodyToMono(OpenWeatherForecastResponse.class)
+                .transform(this::withTimeout)
                 .block();
 
         if (response == null) {
@@ -196,6 +226,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .build())
                 .retrieve()
                 .bodyToMono(OpenWeatherForecastResponse.class)
+                .transform(this::withTimeout)
                 .block();
 
         if (response == null || response.list() == null) return List.of();
