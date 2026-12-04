@@ -39,10 +39,11 @@ resource "oci_core_route_table" "public" {
 
 locals {
   # Única superfície pública: SSH + HTTP (ACME/redirect) + HTTPS.
+  # Descrições iguais às do console (importadas), para o plano não mostrar diff cosmético.
   ingress_tcp_ports = {
-    ssh   = { port = 22, source = var.ssh_allowed_cidr }
-    http  = { port = 80, source = "0.0.0.0/0" }
-    https = { port = 443, source = "0.0.0.0/0" }
+    ssh   = { port = 22, source = var.ssh_allowed_cidr, description = null }
+    http  = { port = 80, source = "0.0.0.0/0", description = "NGINX" }
+    https = { port = 443, source = "0.0.0.0/0", description = "SSL" }
   }
 }
 
@@ -60,7 +61,7 @@ resource "oci_core_security_list" "public" {
   dynamic "ingress_security_rules" {
     for_each = local.ingress_tcp_ports
     content {
-      description = ingress_security_rules.key
+      description = ingress_security_rules.value.description
       protocol    = "6" # TCP
       source      = ingress_security_rules.value.source
       stateless   = false

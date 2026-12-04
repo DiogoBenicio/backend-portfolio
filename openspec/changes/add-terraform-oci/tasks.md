@@ -16,11 +16,11 @@
 
 ## 3. Sincronização com a OCI (operador + agente deploy)
 
-- [ ] 3.1 Rodar `oci setup config`, enviar a chave pública no console e verificar com `oci iam region list` sem erro de autenticação
-- [ ] 3.2 Rodar `./discover.sh` e verificar que `terraform.tfvars` foi gerado com os seis OCIDs
-- [ ] 3.3 Rodar `terraform init && terraform plan -out tfplan` e verificar "6 to import, 0 to add, 0 to destroy" (ajustar código se houver diff)
-- [ ] 3.4 Com aprovação do usuário, rodar `terraform apply tfplan` e verificar com `terraform state list` os seis recursos
-- [ ] 3.5 Rodar `terraform plan` de novo e verificar "No changes"
+- [x] 3.1 Rodar `oci setup config`, enviar a chave pública no console e verificar com `oci iam region list` sem erro de autenticação
+- [x] 3.2 Rodar `./discover.sh` e verificar que `terraform.tfvars` foi gerado com os seis OCIDs
+- [x] 3.3 Rodar `terraform init && terraform plan -out tfplan` e verificar "6 to import, 0 to add, 0 to destroy" (ajustar código se houver diff)
+- [x] 3.4 Com aprovação do usuário, rodar `terraform apply tfplan` e verificar com `terraform state list` os seis recursos
+- [x] 3.5 Rodar `terraform plan` de novo e verificar "No changes"
 
 ## Workflow follow-up
 
