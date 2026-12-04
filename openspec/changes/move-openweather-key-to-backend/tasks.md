@@ -52,8 +52,8 @@
 - [ ] 7.2 Adapter: formatar lat/lon sem notação científica e verificar com teste do adapter para `lat=0.0001` — agente: backend
 - [ ] 7.3 `/geocode`: aplicar o limite de 2–100 caracteres depois do `trim()` e verificar que `q="a "` dá 400 — agente: backend
 - [ ] 7.4 Gateway: o limite de 60/min vale também para variações de caminho (`//`) das rotas de cota e verificar com teste Jest — agente: backend
-- [ ] 7.5 Frontend: `latlng.wrap()` no clique, sem retry em `RateLimitError` no `useWeatherByCoords`, `.then(ok, erro)` no reverso e `trim()` na busca, e verificar com `npm test`/lint — agente: frontend
-- [ ] 7.6 nginx: limitar `x`/`y` a até 6 dígitos sem zero à esquerda, `proxy_cache_valid 400 404 1m`, e guard do Dockerfile com `test -d out`, e verificar com `nginx -t` e `curl` (`/4/0005/8.png` → 404) — agente: deploy
+- [x] 7.5 Frontend: `latlng.wrap()` no clique, sem retry em `RateLimitError` no `useWeatherByCoords`, `.then(ok, erro)` no reverso e `trim()` na busca, e verificar com `npm test`/lint — agente: frontend
+- [x] 7.6 nginx: limitar `x`/`y` a até 6 dígitos sem zero à esquerda, `proxy_cache_valid 400 404 1m`, e guard do Dockerfile com `test -d out`, e verificar com `nginx -t` e `curl` (`/4/0005/8.png` → 404) — agente: deploy
 
 ## Workflow follow-up
 

@@ -16,7 +16,7 @@ COPY frontend/ .
 RUN npm run build
 
 # Falha o build se alguma chave OpenWeather (appid=32 hex) vazar para o bundle
-RUN if grep -rEq 'appid=[0-9a-f]{32}' out/; then echo 'ERRO: appid OpenWeather encontrado em out/' >&2; exit 1; fi
+RUN test -d out && ! grep -rEq 'appid=[0-9a-f]{32}' out/ || { echo 'ERRO: out/ ausente ou appid OpenWeather encontrado em out/' >&2; exit 1; }
 
 # ─── Stage 2: nginx servindo arquivos estáticos ───────────────
 FROM nginx:1.27-alpine
