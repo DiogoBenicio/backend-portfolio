@@ -1,0 +1,38 @@
+schema: spec-driven
+
+# Contexto do projeto: só restrições que um agente não infere lendo o código.
+context: |
+  Language: pt-BR
+  Escreva todos os artefatos do OpenSpec em português do Brasil (pt-BR), com acentuação correta.
+  Mantenha em inglês os headings estruturais do OpenSpec (## Purpose, ## Requirements,
+  ### Requirement:, #### Scenario:, ## ADDED/MODIFIED/REMOVED Requirements) e as palavras
+  SHALL/MUST. Identificadores de código, rotas, nomes de arquivo e de serviço ficam em inglês.
+  Fluxo inviolável: Browser -> Nginx (único entry point, 80/443) -> gateway-api (rate limit, CORS,
+  sanitização de erros) -> weather-api | nps-api -> PostgreSQL. O frontend é Next.js em static
+  export (sem SSR, sem Server Actions, sem API routes) servido pelo próprio nginx e só chama /api/*.
+  weather-api e nps-api seguem arquitetura hexagonal (domínio sem framework); gateway é SOA em camadas.
+  Produção roda numa única VM OCI Always Free (1 OCPU, 1 GB RAM): toda mudança considera memória.
+  Segredos nunca em código, specs, NEXT_PUBLIC_* ou Terraform versionado — só nomes de variáveis.
+  Mensagens de erro ao usuário em pt-BR no contrato { status, error, message }.
+  Infra da OCI é declarada em infra/terraform; mudança de rede/VM passa por plan revisado.
+
+rules:
+  proposal:
+    - Diga explicitamente o que está fora de escopo.
+    - Liste os serviços afetados (nginx, frontend, gateway-api, nps-api, weather-api, postgres, infra).
+  design:
+    - Decisões numeradas (D1, D2…) com contexto, alternativas, escolha e consequências.
+    - Inclua impacto de memória/operação na VM quando houver serviço ou dependência nova.
+  tasks:
+    - Agrupe as tarefas por serviço e indique o agente responsável (backend, frontend, deploy, test-engineer).
+    - Inclua as tarefas de teste e de lint obrigatório; para risco P0, a tarefa de ATDD vem antes da implementação.
+    - Inclua a tarefa de rebuild do container afetado (docker compose up --build -d <serviço>).
+
+operations:
+  apply:
+    guidance:
+      - Delegue cada tarefa ao agente da camada (backend, frontend, deploy, test-engineer); use runner para testes e reviewer ao final.
+      - Mantenha os resumos de teste curtos.
+  archive:
+    guidance:
+      - Antes de arquivar, confirme que as specs principais em openspec/specs refletem o comportamento implementado.

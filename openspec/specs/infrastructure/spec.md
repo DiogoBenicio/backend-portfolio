@@ -1,0 +1,48 @@
+# infrastructure Specification
+
+## Purpose
+Descrever como a plataforma roda: orquestração Docker Compose com healthchecks e limites de memória adequados a uma VM OCI Always Free, banco PostgreSQL compartilhado, seeds idempotentes, e deploy em produção na OCI.
+
+## Requirements
+
+### Requirement: Orquestração por Docker Compose
+A stack SHALL ser definida em `docker-compose.yml` com os serviços `nginx`, `gateway-api`, `nps-api`, `weather-api`, `postgres`, `seed` e `seed-nps` na rede bridge `portfolio-network`, e `certbot` apenas no profile `prod`. Cada serviço de longa duração SHALL ter healthcheck e `restart: unless-stopped`, e SHALL iniciar só depois que suas dependências estiverem `healthy` (postgres → APIs → gateway → nginx). Logs SHALL rotacionar (json-file, 10 MB × 3).
+
+#### Scenario: Banco ainda iniciando
+- **WHEN** a stack sobe e o postgres ainda não respondeu `pg_isready`
+- **THEN** weather-api e nps-api aguardam antes de iniciar
+
+### Requirement: Orçamento de memória
+A soma dos limites SHALL caber na VM de 1 GB: postgres 256 MB (`max_connections=30`), weather-api 420 MB (heap máximo 128 MB, SerialGC), nps-api 128 MB, gateway-api 96 MB. Serviço ou dependência nova SHALL justificar seu consumo no design da change.
+
+#### Scenario: Serviço novo proposto
+- **WHEN** uma change adiciona um container
+- **THEN** o `design.md` mostra o novo total de memória e como ele cabe na VM
+
+### Requirement: Banco compartilhado
+Um único PostgreSQL 15 SHALL hospedar os bancos `nps_db` (Prisma, migrations versionadas) e `weather_db` (JPA, `ddl-auto: update`), ambos com o usuário `nps_user`, com dados no volume `postgres-data`. O banco SHALL NÃO ter porta publicada.
+
+#### Scenario: Primeira subida
+- **WHEN** o volume está vazio
+- **THEN** os scripts de `postgres/init` criam `weather_db` e o seed de NPS é aplicado
+
+### Requirement: Rebuild obrigatório
+Qualquer mudança de código ou configuração SHALL ser aplicada com `docker compose up --build -d <serviço>` (o frontend via rebuild do `nginx`); reiniciar sem rebuild SHALL NÃO ser usado para aplicar mudanças.
+
+#### Scenario: Mudança no frontend
+- **WHEN** um componente React é alterado
+- **THEN** o deploy reconstrói a imagem `nginx`
+
+### Requirement: Deploy em produção
+A produção SHALL rodar na VM OCI `Portfolio` (`VM.Standard.E2.1.Micro`, `sa-saopaulo-1`) em `/portfolio`, com deploy por `git pull` seguido de `docker compose --profile prod up --build -d <serviço>` e `NGINX_CONF=nginx.prod.conf`. Segredos SHALL ficar no `.env` da VM, fora do git.
+
+#### Scenario: Deploy de uma correção
+- **WHEN** uma correção do gateway é publicada na `main`
+- **THEN** o operador faz `git pull` em `/portfolio` e reconstrói só o `gateway-api`
+
+### Requirement: Versionamento sincronizado
+Um bump de versão SHALL atualizar o badge e o changelog do `README.md`, a string de versão em `frontend/src/app/page.tsx`, os `package.json` do frontend, do gateway-api e da nps-api e o `<version>` do `weather-api/pom.xml`, seguido da tag `vX.Y.Z`.
+
+#### Scenario: Release 1.2.0
+- **WHEN** a versão sobe para 1.2.0
+- **THEN** os seis arquivos mostram 1.2.0 e existe a tag `v1.2.0`

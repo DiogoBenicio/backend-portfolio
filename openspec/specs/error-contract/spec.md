@@ -1,0 +1,35 @@
+# error-contract Specification
+
+## Purpose
+Garantir que todos os serviços respondam erros num formato único, com mensagens em pt-BR e sem vazar detalhes internos (stack, SQL, HTML de upstream, segredos).
+
+## Requirements
+
+### Requirement: Envelope de erro
+Toda resposta de erro do gateway, da nps-api e da weather-api SHALL ter o corpo `{ status, error, message }` (na weather-api via `ErrorResponse`), com `message` em pt-BR. Respostas de erro SHALL NÃO conter stack trace, SQL, mensagem crua do Prisma/Hibernate, HTML de upstream ou segredos.
+
+#### Scenario: Exceção não tratada na weather-api
+- **WHEN** um erro inesperado ocorre num endpoint
+- **THEN** a resposta é HTTP 500 com `message = "Erro interno inesperado"` e o detalhe fica só no log
+
+#### Scenario: Erro 5xx no gateway
+- **WHEN** o próprio gateway lança um erro interno
+- **THEN** a resposta é HTTP 500 com `message = "Erro interno do servidor"`
+
+### Requirement: Status de validação por serviço
+Erros de validação SHALL responder 422 no gateway e na nps-api (validação de schema Fastify) e 400 na weather-api (Bean Validation, parâmetro ausente ou argumento inválido).
+
+#### Scenario: Corpo inválido na nps-api
+- **WHEN** o corpo de `POST /api/nps/responses` não tem `score`
+- **THEN** a resposta é HTTP 422 com `error = "Unprocessable Entity"`
+
+#### Scenario: Parâmetro ausente na weather-api
+- **WHEN** `GET /api/weather/sensors` é chamado sem `from`
+- **THEN** a resposta é HTTP 400 com "Parâmetro obrigatório ausente: 'from'"
+
+### Requirement: Mapeamento de falhas externas e internas
+Falhas SHALL ser mapeadas de forma consistente: recurso inexistente → 404; limite excedido → 429; erro de provedor ou de upstream → 502; upstream indisponível → 503; timeout → 504.
+
+#### Scenario: Limite da OpenWeather
+- **WHEN** a OpenWeather responde 429
+- **THEN** a weather-api responde 429 com "Limite da API externa atingido. Tente novamente em instantes."
