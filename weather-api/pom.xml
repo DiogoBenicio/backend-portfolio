@@ -109,6 +109,33 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- Testes *NonUtcTimeZoneTest rodam numa JVM iniciada fora de UTC: trocar TimeZone em runtime
+                 não reproduz regressões de fuso. Atenção: -Duser.timezone na linha de comando do Maven
+                 é repassado ao fork e anula este argLine. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*NonUtcTimeZoneTest.java</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>non-utc-timezone</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <argLine>-Duser.timezone=America/Sao_Paulo</argLine>
+                            <excludes combine.self="override"/>
+                            <includes>
+                                <include>**/*NonUtcTimeZoneTest.java</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

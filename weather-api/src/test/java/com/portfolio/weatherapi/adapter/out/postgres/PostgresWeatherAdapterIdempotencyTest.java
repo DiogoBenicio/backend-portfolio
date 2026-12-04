@@ -33,7 +33,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        // H2 com o PostgreSQLDialect herdado do application.yml desloca Instant pelo fuso da JVM
+        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect"
 })
 @Import(PostgresWeatherAdapter.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)

@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { RateLimitError } from '@/lib/errors'
+import { weatherApi } from '@/lib/api/weatherClient'
 
-// Captura chamadas feitas pela instância interna do weatherClient
-const mockGet = vi.fn()
-const mockInterceptors = {
-  response: { use: vi.fn() },
-}
+// Captura chamadas feitas pela instância interna do weatherClient.
+// vi.mock é içado para o topo do arquivo; os mocks usados na factory precisam vir de vi.hoisted
+const { mockGet, mockInterceptors } = vi.hoisted(() => {
+  const mockGet = vi.fn()
+  const mockInterceptors = {
+    response: { use: vi.fn() },
+  }
+  return { mockGet, mockInterceptors }
+})
 
 vi.mock('axios', () => ({
   default: {
@@ -16,8 +21,6 @@ vi.mock('axios', () => ({
     })),
   },
 }))
-
-const { weatherApi } = await import('@/lib/api/weatherClient')
 
 describe('weatherApi.getCurrent', () => {
   beforeEach(() => mockGet.mockReset())

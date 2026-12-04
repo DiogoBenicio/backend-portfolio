@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { RateLimitError } from '@/lib/errors'
+import { npsApi } from '@/lib/api/npsClient'
 
-const mockGet = vi.fn()
-const mockPost = vi.fn()
-const mockDelete = vi.fn()
-const mockInterceptors = {
-  response: { use: vi.fn() },
-}
+// vi.mock é içado para o topo do arquivo; os mocks usados na factory precisam vir de vi.hoisted
+const { mockGet, mockPost, mockDelete, mockInterceptors } = vi.hoisted(() => {
+  const mockGet = vi.fn()
+  const mockPost = vi.fn()
+  const mockDelete = vi.fn()
+  const mockInterceptors = {
+    response: { use: vi.fn() },
+  }
+  return { mockGet, mockPost, mockDelete, mockInterceptors }
+})
 
 vi.mock('axios', () => ({
   default: {
@@ -18,8 +23,6 @@ vi.mock('axios', () => ({
     })),
   },
 }))
-
-const { npsApi } = await import('@/lib/api/npsClient')
 
 describe('npsApi.submit', () => {
   beforeEach(() => mockPost.mockReset())
