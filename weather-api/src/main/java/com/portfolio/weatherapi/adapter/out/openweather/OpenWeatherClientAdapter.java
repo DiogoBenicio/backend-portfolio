@@ -11,6 +11,7 @@ import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.out.WeatherProviderClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
@@ -45,6 +46,8 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
     private final OpenWeatherProperties properties;
     private final Duration timeout;
 
+    /** Construtor de injeção — explícito porque há um segundo construtor (de teste). */
+    @Autowired
     public OpenWeatherClientAdapter(WebClient.Builder webClientBuilder, OpenWeatherProperties properties) {
         this(webClientBuilder, properties, REQUEST_TIMEOUT);
     }
