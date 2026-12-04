@@ -73,6 +73,9 @@ public class WeatherController {
 
     private static final String CITY_PATTERN = "[a-zA-ZÀ-ÿ0-9 ,.'\\-]+";
     private static final int CITY_MAX = 100;
+    // /geocode aceita qualquer letra Unicode (Łódź, İstanbul); validado após o trim.
+    private static final java.util.regex.Pattern GEOCODE_QUERY_PATTERN =
+            java.util.regex.Pattern.compile("[\\p{L}\\p{M}0-9 ,.'\\-]+");
 
     // ─── existing endpoints ───────────────────────────────────────────────────
 
@@ -191,9 +194,16 @@ public class WeatherController {
     @Operation(summary = "Busca de cidades por nome",
                description = "Até 6 cidades sem duplicatas (nome normalizado + país).")
     public ResponseEntity<List<GeoLocationResponse>> geocode(
-            @RequestParam @NotBlank @Size(min = 2, max = CITY_MAX) @Pattern(regexp = CITY_PATTERN) String q
+            @RequestParam @NotBlank String q
     ) {
-        return ResponseEntity.ok(geocodeCity.execute(q.trim()).stream()
+        String query = q.trim();
+        if (query.length() < 2 || query.length() > CITY_MAX) {
+            throw new IllegalArgumentException("O termo de busca deve ter entre 2 e 100 caracteres.");
+        }
+        if (!GEOCODE_QUERY_PATTERN.matcher(query).matches()) {
+            throw new IllegalArgumentException("O termo de busca contém caracteres inválidos.");
+        }
+        return ResponseEntity.ok(geocodeCity.execute(query).stream()
                 .map(mapper::toGeoLocationResponse)
                 .toList());
     }

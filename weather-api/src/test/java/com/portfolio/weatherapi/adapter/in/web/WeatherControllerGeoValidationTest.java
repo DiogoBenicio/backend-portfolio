@@ -73,6 +73,36 @@ class WeatherControllerGeoValidationTest {
         }
 
         @Test
+        @DisplayName("q com 1 caractere útil e espaço (\"a \") retorna 400 após o trim")
+        void shouldReject400ForShortQueryAfterTrim() throws Exception {
+            mvc.perform(get("/api/v1/weather/geocode").param("q", "a "))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(geocodeCity);
+        }
+
+        @Test
+        @DisplayName("letras Unicode (Łódź, İstanbul) são aceitas")
+        void shouldAcceptUnicodeLetters() throws Exception {
+            when(geocodeCity.execute(anyString())).thenReturn(List.of());
+
+            mvc.perform(get("/api/v1/weather/geocode").param("q", "Łódź")).andExpect(status().isOk());
+            mvc.perform(get("/api/v1/weather/geocode").param("q", "İstanbul")).andExpect(status().isOk());
+
+            verify(geocodeCity).execute("Łódź");
+            verify(geocodeCity).execute("İstanbul");
+        }
+
+        @Test
+        @DisplayName("q=<script> retorna 400")
+        void shouldRejectMarkup() throws Exception {
+            mvc.perform(get("/api/v1/weather/geocode").param("q", "<script>"))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(geocodeCity);
+        }
+
+        @Test
         @DisplayName("P1: q em branco retorna 400")
         void shouldReject400ForBlankQuery() throws Exception {
             mvc.perform(get("/api/v1/weather/geocode").param("q", "   "))

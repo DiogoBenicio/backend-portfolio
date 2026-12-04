@@ -79,8 +79,8 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
         OpenWeatherCurrentResponse response = webClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/weather")
-                        .queryParam("lat", lat)
-                        .queryParam("lon", lon)
+                        .queryParam("lat", plain(lat))
+                        .queryParam("lon", plain(lon))
                         .queryParam("appid", properties.getApiKey())
                         .queryParam("units", properties.getUnits())
                         .queryParam("lang", properties.getLang())
@@ -122,8 +122,8 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
         List<OpenWeatherGeoResponse> response = geoWebClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/reverse")
-                        .queryParam("lat", lat)
-                        .queryParam("lon", lon)
+                        .queryParam("lat", plain(lat))
+                        .queryParam("lon", plain(lon))
                         .queryParam("limit", limit)
                         .queryParam("appid", properties.getApiKey())
                         .build())
@@ -383,5 +383,10 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
         String[] dirs = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
         // BUG M4: use +8 to guarantee positive index for negative degree values
         return dirs[((int) Math.round(deg / 45.0) % 8 + 8) % 8];
+    }
+
+    /** Evita notação científica (1.0E-4) que o OpenWeather não aceita em lat/lon. */
+    private static String plain(double value) {
+        return java.math.BigDecimal.valueOf(value).toPlainString();
     }
 }

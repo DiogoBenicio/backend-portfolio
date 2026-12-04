@@ -108,6 +108,16 @@ class OpenWeatherClientAdapterGeoTest {
     }
 
     @Test
+    @DisplayName("coordenadas pequenas não usam notação científica na query")
+    void shouldNotUseScientificNotation() {
+        body = "[]";
+
+        adapter.geocodeReverse(0.0001, -0.0002, 1);
+
+        assertThat(lastUri.get()).contains("lat=0.0001", "lon=-0.0002").doesNotContain("E-");
+    }
+
+    @Test
     @DisplayName("erros HTTP preservam o status e a mensagem não contém a chave")
     void shouldPropagateStatusWithoutLeakingKey() {
         for (int code : new int[]{401, 404, 429, 500}) {

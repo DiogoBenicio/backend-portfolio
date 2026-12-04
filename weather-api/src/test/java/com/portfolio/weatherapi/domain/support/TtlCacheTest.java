@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,6 +134,67 @@ class TtlCacheTest {
             assertThat(loads.get()).isEqualTo(2);
             assertThat(load("a", "outro")).isEqualTo("ok");
             assertThat(loads.get()).isEqualTo(2);
+        }
+    }
+
+    @Nested
+    @DisplayName("concorrência")
+    class Concurrency {
+
+        @Test
+        @DisplayName("miss lento na chave A não bloqueia hit da chave B")
+        void slowMissDoesNotBlockOtherKeyHit() throws Exception {
+            load("b", "vb");
+            CountDownLatch started = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            CompletableFuture<String> slow = CompletableFuture.supplyAsync(() ->
+                    cache.getOrCompute("a", () -> {
+                        started.countDown();
+                        await(release);
+                        return "va";
+                    }));
+            try {
+                assertThat(started.await(2, TimeUnit.SECONDS)).isTrue();
+                String hit = CompletableFuture.supplyAsync(() -> load("b", "outro"))
+                        .get(1, TimeUnit.SECONDS);
+                assertThat(hit).isEqualTo("vb");
+            } finally {
+                release.countDown();
+            }
+            assertThat(slow.get(2, TimeUnit.SECONDS)).isEqualTo("va");
+        }
+
+        @Test
+        @DisplayName("duas threads na mesma chave chamam o loader uma vez só")
+        void sameKeyLoadsOnce() throws Exception {
+            CountDownLatch started = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            CompletableFuture<String> first = CompletableFuture.supplyAsync(() ->
+                    cache.getOrCompute("a", () -> {
+                        loads.incrementAndGet();
+                        started.countDown();
+                        await(release);
+                        return "va";
+                    }));
+            assertThat(started.await(2, TimeUnit.SECONDS)).isTrue();
+            CompletableFuture<String> second = CompletableFuture.supplyAsync(() ->
+                    cache.getOrCompute("a", () -> {
+                        loads.incrementAndGet();
+                        return "outro";
+                    }));
+            release.countDown();
+
+            assertThat(first.get(2, TimeUnit.SECONDS)).isEqualTo("va");
+            assertThat(second.get(2, TimeUnit.SECONDS)).isEqualTo("va");
+            assertThat(loads.get()).isEqualTo(1);
+        }
+
+        private void await(CountDownLatch latch) {
+            try {
+                latch.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 }
