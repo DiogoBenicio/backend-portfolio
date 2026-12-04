@@ -1,0 +1,72 @@
+variable "region" {
+  description = "Região OCI da produção."
+  type        = string
+  default     = "sa-saopaulo-1"
+}
+
+variable "oci_profile" {
+  description = "Perfil do ~/.oci/config usado pelo provider."
+  type        = string
+  default     = "DEFAULT"
+}
+
+variable "compartment_id" {
+  description = "OCID do compartment (hoje a tenancy raiz)."
+  type        = string
+}
+
+variable "availability_domain" {
+  description = "AD da instância."
+  type        = string
+  default     = "rmeJ:SA-SAOPAULO-1-AD-1"
+}
+
+# ── OCIDs dos recursos existentes (preenchidos por scripts/discover.sh) ──
+variable "instance_id" { type = string }
+variable "vcn_id" { type = string }
+variable "subnet_id" { type = string }
+variable "internet_gateway_id" { type = string }
+variable "route_table_id" { type = string }
+variable "security_list_id" { type = string }
+
+# ── Atributos da rede/VM (conferidos contra o estado real no import) ──
+variable "vcn_cidr" {
+  type    = string
+  default = "10.0.0.0/16"
+}
+
+variable "subnet_cidr" {
+  type    = string
+  default = "10.0.1.0/24"
+}
+
+variable "vcn_display_name" { type = string }
+variable "subnet_display_name" { type = string }
+variable "internet_gateway_display_name" { type = string }
+variable "route_table_display_name" { type = string }
+variable "security_list_display_name" { type = string }
+variable "vcn_dns_label" {
+  type    = string
+  default = null
+}
+variable "subnet_dns_label" {
+  type    = string
+  default = null
+}
+
+variable "instance_display_name" {
+  type    = string
+  default = "Portfolio"
+}
+
+variable "instance_shape" {
+  description = "Always Free AMD micro. Trocar de shape recria a VM: só via change."
+  type        = string
+  default     = "VM.Standard.E2.1.Micro"
+}
+
+variable "ssh_allowed_cidr" {
+  description = "Origem permitida na porta 22. Restrinja ao seu IP quando possível."
+  type        = string
+  default     = "0.0.0.0/0"
+}
