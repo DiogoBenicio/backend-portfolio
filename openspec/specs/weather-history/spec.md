@@ -28,7 +28,7 @@ Oferecer histórico de clima persistido, séries temporais horárias de sensores
 - **THEN** a resposta é HTTP 400 com a mensagem "'from' deve ser anterior a 'to'."
 
 ### Requirement: Preenchimento automático de lacunas
-Se faltar qualquer hora já passada no intervalo pedido em `/sensors`, o sistema SHALL buscar o histórico horário no Open-Meteo e persistir apenas os slots ausentes que estejam dentro do intervalo e não sejam futuros. Se o gap-fill falhar, o sistema SHALL devolver os dados existentes com `partial = true`, sem erro HTTP.
+Se faltar qualquer hora já passada no intervalo pedido em `/sensors`, o sistema SHALL buscar o histórico horário no Open-Meteo e persistir apenas os slots ausentes que estejam dentro do intervalo e não sejam futuros. A persistência SHALL ser idempotente (reexecução não falha nem duplica, sem erro de chave). Se o gap-fill falhar, o sistema SHALL devolver os dados existentes com `partial = true`, sem erro HTTP.
 
 #### Scenario: Lacuna preenchida
 - **WHEN** o banco não tem leituras das últimas 24 h de uma cidade e o Open-Meteo responde
@@ -41,6 +41,11 @@ Se faltar qualquer hora já passada no intervalo pedido em `/sensors`, o sistema
 #### Scenario: Coordenadas desconhecidas
 - **WHEN** não há leitura prévia da cidade (ou as coordenadas são 0,0)
 - **THEN** o sistema obtém latitude/longitude pelo clima atual antes de chamar o Open-Meteo
+
+#### Scenario: Gap-fill reexecutado sobre slots já existentes
+- **WHEN** o gap-fill é disparado para um intervalo cujos slots já foram persistidos anteriormente (ex.: após restart do serviço)
+- **THEN** a persistência ignora os slots já existentes sem lançar erro de chave duplicada
+- **AND** a resposta é HTTP 200 com a série completa, não HTTP 500
 
 ### Requirement: Calendário de disponibilidade
 `GET /api/v1/weather/calendar?city=&year=&month=` SHALL devolver os dias do mês que têm ao menos uma leitura persistida. `year` SHALL estar entre 2020 e 2100 e `month` entre 1 e 12.
