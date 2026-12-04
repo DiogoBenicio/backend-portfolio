@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/ui/loadingspinner'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { QueryError } from '@/components/ui/QueryError'
+import { shouldShowError } from '@/lib/utils/queryState'
 import { useCurrentWeather } from '@/hooks/useCurrentWeather'
 import { useForecast } from '@/hooks/useForecast'
 import { useWeatherSensors } from '@/hooks/useWeatherSensors'
@@ -123,7 +124,7 @@ export default function WeatherPage() {
 
         {loadingCurrent ? (
           <PageLoader label="Buscando dados do clima" />
-        ) : errorCurrent ? (
+        ) : shouldShowError(errorCurrent, current) ? (
           <QueryError
             error={errorCurrent}
             onRetry={() => void refetchCurrent()}
@@ -145,7 +146,7 @@ export default function WeatherPage() {
                 <CardContent>
                   {loadingForecast ? (
                     <LoadingSpinner size={20} />
-                  ) : errorForecast ? (
+                  ) : shouldShowError(errorForecast, forecast) ? (
                     <QueryError
                       error={errorForecast}
                       onRetry={() => void refetchForecast()}
@@ -167,7 +168,7 @@ export default function WeatherPage() {
                 <CardContent>
                   {loadingForecast ? (
                     <LoadingSpinner size={20} />
-                  ) : errorForecast ? (
+                  ) : shouldShowError(errorForecast, forecast) ? (
                     <QueryError
                       error={errorForecast}
                       onRetry={() => void refetchForecast()}
@@ -203,7 +204,7 @@ export default function WeatherPage() {
               <CardContent>
                 {loadingSensors ? (
                   <LoadingSpinner size={20} label="Buscando dados do período..." />
-                ) : errorSensors ? (
+                ) : shouldShowError(errorSensors, sensorData) ? (
                   <QueryError
                     error={errorSensors}
                     onRetry={() => void refetchSensors()}

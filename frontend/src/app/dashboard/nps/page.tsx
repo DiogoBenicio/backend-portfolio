@@ -4,6 +4,7 @@ import { NpsForm } from '@/components/nps/NpsForm'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { QueryError } from '@/components/ui/QueryError'
+import { shouldShowError } from '@/lib/utils/queryState'
 import { useNpsSummary } from '@/hooks/useNpsSummary'
 import { useNpsResponses } from '@/hooks/useNpsResponses'
 import { getNpsZoneColor, getNpsZoneBg } from '@/lib/utils/npsUtils'
@@ -22,7 +23,11 @@ export default function NpsPage() {
     error: errorSummary,
     refetch: refetchSummary,
   } = useNpsSummary('portfolio')
-  const { data: responses } = useNpsResponses('portfolio', 20)
+  const {
+    data: responses,
+    error: errorResponses,
+    refetch: refetchResponses,
+  } = useNpsResponses('portfolio', 20)
   const {
     mutate: deleteResponse,
     isPending: isDeleting,
@@ -57,7 +62,7 @@ export default function NpsPage() {
           <div className="space-y-4">
             {isLoading ? (
               <PageLoader label="Carregando resultados NPS" />
-            ) : errorSummary ? (
+            ) : shouldShowError(errorSummary, summary) ? (
               <QueryError
                 error={errorSummary}
                 onRetry={() => void refetchSummary()}
@@ -161,6 +166,13 @@ export default function NpsPage() {
           </div>
         </div>
         {/* Avaliações recentes */}
+        {shouldShowError(errorResponses, responses) && (
+          <QueryError
+            error={errorResponses}
+            onRetry={() => void refetchResponses()}
+            message="Não foi possível carregar as avaliações recentes."
+          />
+        )}
         {responses && responses.data?.length > 0 && (
           <div>
             <h2 className="mb-3 text-sm font-semibold text-gray-700 dark:text-slate-200">
