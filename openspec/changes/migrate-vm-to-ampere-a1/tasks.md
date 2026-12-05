@@ -1,12 +1,12 @@
 ## 1. Preparação (agente: deploy)
 
-- [ ] 1.1 Confirmar que `oci-free-tier-guardrails` está aplicada (IP reservado no state, backup do boot existente)
+- [x] 1.1 Confirmar que `oci-free-tier-guardrails` está aplicada (IP reservado no state, backup do boot existente)
 - [x] 1.2 Verificar arm64 nas imagens base de todos os Dockerfiles e do compose; registrar no design qualquer troca
 - [ ] 1.3 Revisar limites de memória no `docker-compose.yml` conforme o requisito; verificar com `docker compose config`
 
 ## 2. Nova VM (agente: deploy, apply com aprovação)
 
-- [ ] 2.1 Declarar `oci_core_instance.portfolio_a1` (A1.Flex 2/12, Ubuntu 22.04 aarch64, boot 50 GB, cloud-init com Docker e chave SSH) e verificar `terraform plan` → só "1 to add"
+- [x] 2.1 Declarar `oci_core_instance.portfolio_a1` (A1.Flex 2/12, Ubuntu 22.04 aarch64, boot 50 GB, cloud-init com Docker e chave SSH) e verificar `terraform plan` → só "1 to add"
 - [ ] 2.2 Com aprovação, `terraform apply tfplan`; verificar VM RUNNING e SSH pelo IP privado/efêmero temporário ou bastion
 - [ ] 2.3 Clonar o repo em `/portfolio`, copiar `.env` e certificados, subir a stack e verificar healthchecks
 

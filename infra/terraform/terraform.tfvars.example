@@ -16,3 +16,6 @@ security_list_display_name    = "Default Security List for vcn-portfolio"
 
 alert_email = "voce@exemplo.com"
 public_ip_id = "ocid1.publicip.oc1.sa-saopaulo-1.xxxx"
+
+# Chave pública SSH autorizada na VM A1 (ssh-keygen -y -f ~/.ssh/<chave>.pem)
+ssh_public_key = "ssh-rsa AAAA... comentario"

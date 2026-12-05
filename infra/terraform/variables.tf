@@ -93,3 +93,32 @@ variable "public_ip_display_name" {
   type        = string
   default     = "Portifólio"
 }
+
+# ── VM Ampere A1 (migrate-vm-to-ampere-a1) ──
+variable "a1_display_name" {
+  type    = string
+  default = "portfolio-a1"
+}
+
+variable "a1_ocpus" {
+  description = "OCPUs da A1 (limite Always Free da conta: 2)."
+  type        = number
+  default     = 2
+}
+
+variable "a1_memory_in_gbs" {
+  description = "Memória da A1 em GB (limite Always Free da conta: 12)."
+  type        = number
+  default     = 12
+}
+
+variable "a1_boot_volume_gbs" {
+  description = "Boot volume da A1. E2 (100 GB) + A1 (50 GB) <= 200 GB do free tier."
+  type        = number
+  default     = 50
+}
+
+variable "ssh_public_key" {
+  description = "Chave pública SSH autorizada na VM A1 (vem do terraform.tfvars, não versionado)."
+  type        = string
+}
