@@ -2,6 +2,7 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
+*.tfvars.bak
 !terraform.tfvars.example
 tfplan
 crash.log

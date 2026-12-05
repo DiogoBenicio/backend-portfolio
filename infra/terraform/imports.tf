@@ -31,3 +31,8 @@ import {
   to = oci_core_instance.portfolio
   id = var.instance_id
 }
+
+import {
+  to = oci_core_public_ip.reserved
+  id = var.public_ip_id
+}

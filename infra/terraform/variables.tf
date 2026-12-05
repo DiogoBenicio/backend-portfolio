@@ -70,3 +70,26 @@ variable "ssh_allowed_cidr" {
   type        = string
   default     = "0.0.0.0/0"
 }
+
+variable "alert_email" {
+  description = "E-mail que recebe alertas de budget e de monitoramento."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "alert_email deve ser um endereço de e-mail válido."
+  }
+}
+
+# ── IP público reservado (import) ──
+variable "public_ip_id" {
+  description = "OCID do IP público reservado (oci network public-ip get --public-ip-address <ip>)."
+  type        = string
+}
+
+variable "public_ip_display_name" {
+  description = "display_name atual do IP reservado (gerado pelo discover.sh; precisa bater com o real para não gerar update)."
+  type        = string
+  default     = "Portifólio"
+}
