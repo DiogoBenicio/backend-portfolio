@@ -4,7 +4,7 @@
 
 Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetura hexagonal, SOA, segurança em camadas e infraestrutura containerizada. Deploy em produção na Oracle Cloud (OCI) com HTTPS via Let's Encrypt.
 
-[![Version](https://img.shields.io/badge/version-v1.1.1-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.1.1)
+[![Version](https://img.shields.io/badge/version-v1.2.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.2.0)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 
 ---
@@ -156,6 +156,19 @@ docker compose up --build -d
 ---
 
 ## Changelog
+
+### v1.2.0 — 2026-12-05
+- **Chave da OpenWeather fora do browser:** o frontend não chama mais a OpenWeather; geocoding e clima por coordenadas passam pela weather-api e os tiles do mapa são servidos pelo nginx
+- Build do frontend falha se uma chave `appid` vazar para o bundle; a chave nunca aparece nos logs da weather-api
+- Rate limit de 60 req/min por IP nas rotas que consomem a cota da OpenWeather; tiles degradam sem chave e têm teto global
+- Só o 429 do gateway bloqueia o visitante por 1 h; gateway devolvia 500 em vez de 429 quando o limite estourava
+- Resiliência do dashboard: falha de API não derruba o painel, erro não esconde dado já carregado, `global-error` e erro na lista do NPS
+- weather-api: gap-fill idempotente, timeouts de provedor, fail-fast sem chave, persistência em UTC e testes independentes do fuso
+- Busca Unicode, coordenadas em notação decimal, cache sem trava global e gateway que colapsa barras duplicadas
+- Renovação automática do certificado Let's Encrypt com reload do nginx
+- **Infraestrutura como código:** rede e VM da OCI em Terraform (importadas sem recriação), com budget, backup semanal do disco, alarmes e IP reservado
+- Hero, footer e SEO alinhados ao currículo
+- Fluxo de trabalho com specs do OpenSpec e agentes por camada
 
 ### v1.1.1 — 2026-05-29
 - 25 bugs corrigidos em 3 rodadas de auditoria (frontend, gateway, nps-api, weather-api, infra)
