@@ -64,7 +64,6 @@ desktop.ini
 docs/
 
 # ─── Claude Code ─────────────────────────────────────────
-.claude/
+.claude/settings.local.json
 .remember/
-CLAUDE.md
 .claudeignore
