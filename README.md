@@ -6,6 +6,30 @@ Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetu
 
 [![Version](https://img.shields.io/badge/version-v1.2.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.2.0)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
+[![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
+
+---
+
+## O que este projeto demonstra
+
+| | |
+|---|---|
+| **Sistema completo em produção** | Frontend, gateway, duas APIs e banco rodando na Oracle Cloud com domínio próprio, HTTPS e renovação automática de certificado |
+| **Entrega contínua** | Todo pull request e todo push na `main` passam por lint, testes e build das imagens no GitHub Actions; a `main` faz deploy sozinha na VM, reconstrói só os serviços alterados e valida com smoke test |
+| **Infraestrutura como código** | Rede, VM, budget, backup e alarmes da OCI em Terraform, importados do ambiente real sem recriar nada |
+| **Arquitetura que aguenta mudança** | Hexagonal em Java e em Node: a troca de Elasticsearch por PostgreSQL não tocou em nenhum caso de uso |
+| **Segurança em camadas** | Nginx como única entrada web (80 → 443), TLS 1.2/1.3, CSP, rate limit por rota, fail2ban, chave da OpenWeather só no backend (o build falha se ela vazar para o bundle) |
+| **Processo de engenharia** | Comportamento descrito em specs versionadas (OpenSpec), com cenários como critério de aceite e changelog por release |
+
+### Em números
+
+| Métrica | Valor |
+|---|---|
+| Testes automatizados | **383** na v1.2.0 (150 JUnit · 73 Jest · 67 + 93 Vitest), todos rodando no CI |
+| Portas abertas na internet | **3**: 443, 80 (só redireciona para 443) e 22 (só chave, com fail2ban); banco e APIs sem porta publicada |
+| Limites de memória dos containers | **900 MB** nos 4 serviços com limite (postgres 256 · weather 420 · nps 128 · gateway 96); nginx sem limite, poucos MB |
+| Custo mensal de infraestrutura | **US$ 0**, com alerta de budget acima de US$ 1 |
+| Linguagens em produção | Java 21 · TypeScript (Node 20 e Next.js 14) |
 
 ---
 
@@ -86,6 +110,55 @@ Nginx (HTTPS/TLS) ──── único ponto de entrada ────────�
 
 ---
 
+
+## CI/CD
+
+```mermaid
+flowchart LR
+    dev[push / PR] --> ci
+    subgraph ci [GitHub Actions · CI]
+        direction TB
+        gw[gateway-api<br/>prettier · eslint · tsc · jest]
+        nps[nps-api<br/>prettier · eslint · tsc · vitest]
+        fe[frontend<br/>prettier · next lint · typecheck · vitest]
+        wa[weather-api<br/>mvn verify]
+        img[build das 4 imagens Docker<br/>+ checagem de chave vazada]
+    end
+    ci -->|só na main e com tudo verde| deploy
+    subgraph deploy [Job deploy]
+        direction TB
+        ssh[SSH com host key fixado] --> pull[git merge --ff-only do commit testado]
+        pull --> diff[changed-services.sh<br/>diff → serviços]
+        diff --> build[docker compose up --build<br/>um serviço por vez + reload do nginx]
+        build --> smoke[smoke test HTTPS<br/>/ · /api/health · /api/weather/health]
+    end
+    deploy --> oci[(VM OCI)]
+```
+
+- **Rebuild seletivo:** `scripts/ci/changed-services.sh` transforma o diff em serviços do compose. Mudou `gateway-api/` → só o gateway; mudou `frontend/` ou `nginx/` → só o nginx; mudou `docker-compose.yml` → tudo; mudou só docs → nada.
+- **Um deploy por vez:** `concurrency` sem cancelamento, porque dois builds simultâneos não cabem na VM de 1 GB.
+- **Deploy que falhou é refeito:** a base do diff é o último commit implantado com sucesso (`.deployed-sha` na VM), não o último `git pull`. Re-executar um run antigo não faz nada.
+- **Falha fechada:** checkout da VM fora da `main` ou com alteração local interrompe o deploy antes de qualquer build.
+- **Sem action de terceiros com o segredo de produção:** SSH puro, chave e `known_hosts` vindos de secrets.
+- **Seguro para forks:** sem os secrets, o deploy é pulado com aviso e o CI continua valendo.
+
+Para ativar o deploy: environment `production` com *Deployment branches* restrito à `main`, e nele (não no repositório) os secrets `OCI_SSH_HOST`, `OCI_SSH_USER`, `OCI_SSH_KEY`, `OCI_SSH_KNOWN_HOSTS` (saída de `ssh-keyscan <host>`) e a variável `PROD_DOMAIN`. Usar uma chave dedicada ao deploy, com `restrict` no `authorized_keys`.
+
+---
+
+## Decisões técnicas e trade-offs
+
+| Decisão | Por quê | Custo aceito |
+|---|---|---|
+| Nginx como único entry point, frontend em static export | Uma porta exposta, TLS e CSP num lugar só, sem runtime Node para o frontend | Sem SSR; dados sempre buscados no cliente |
+| Gateway próprio em Fastify em vez de só Nginx | Rate limit por rota, CORS, sanitização de erros dos upstreams e ponto único para autenticação futura | Mais um salto de rede e mais um serviço para manter |
+| Hexagonal nas APIs | Domínio sem framework; trocar banco ou provedor de clima é trocar um adapter | Mais arquivos e interfaces do que um CRUD direto |
+| PostgreSQL compartilhado no lugar do Elasticsearch | ~40 MB contra ~600 MB em idle; viabiliza o free tier | Sem busca full-text nativa (não usada aqui) |
+| ID determinístico `{cidade}-{AAAA-MM-DD-HH}` nas leituras de clima | Gravar a mesma hora duas vezes é idempotente, sem duplicatas | Granularidade fixa de uma hora |
+| Build das imagens na VM no deploy, sem registry | Sem credencial de registry na VM e o mesmo fluxo do deploy manual | O build disputa memória com a produção; o rebuild seletivo e serial reduz, mas não elimina, o pico. Próximo passo: publicar as imagens no GHCR pelo CI e a VM só fazer pull |
+| Terraform por import do ambiente existente | Trazer a produção para o código sem downtime nem recriação | Recursos com `prevent_destroy` e `ignore_changes` exigem mudança explícita para evoluir |
+
+---
 
 ## Arquiteturas por Projeto
 
