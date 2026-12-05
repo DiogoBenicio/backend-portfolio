@@ -128,6 +128,36 @@ Nenhum use case, porta ou controller foi alterado. O domínio permanece agnósti
 
 ---
 
+## Engenharia de IA no Desenvolvimento
+
+Este projeto foi desenvolvido com **IA como ferramenta de engenharia, não como gerador de código solto**. Eu defino o comportamento, as decisões de arquitetura e os critérios de aceite. Agentes de IA ([Claude Code](https://claude.com/claude-code)) implementam, testam e revisam dentro dessas regras. Toda mudança passa pela minha revisão antes de ir para produção.
+
+**Em resumo, o que isso demonstra:**
+
+- **Desenvolvimento guiado por especificação** — nenhuma mudança de comportamento começa pelo código. Cada uma nasce como proposta no [OpenSpec](./openspec), com requisitos e cenários de aceite (`WHEN/THEN`, 128 ao todo). Os cenários viram testes antes da implementação (ATDD). Hoje são **13 capabilities especificadas** em [`openspec/specs`](./openspec/specs).
+- **Time de agentes especializados** — em vez de um assistente genérico, [9 agentes](./.claude/agents) com papéis definidos: backend, frontend, infraestrutura, testes, revisão de código, arquitetura e três auxiliares para tarefas mecânicas. Cada um recebe **uma tarefa** e só o contexto que ela exige.
+- **Conhecimento do projeto como código** — as regras de cada serviço (arquitetura hexagonal, contrato de erro, rate limit, segurança, deploy) estão em [skills](./.claude/skills) pequenas e versionadas, carregadas sob demanda. A IA segue as mesmas convenções que um engenheiro novo no time seguiria.
+- **Qualidade com etapas fixas** — além do fluxo do OpenSpec, uso práticas de qualidade do BMAD Method: plano de testes por risco (P0–P3), revisão adversarial, caça de casos de borda, checklist de segurança, auditoria de requisitos não funcionais e matriz de rastreabilidade requisito → teste.
+- **Custo e eficiência** — tarefas simples (buscar código, rodar testes, operações git) vão para modelos menores e mais baratos. Os modelos mais capazes ficam para implementação e decisões de arquitetura. O contexto carregado por agente foi reduzido entre 40% e 65% com essa organização.
+- **Guardrails de segurança** — agentes não aplicam mudanças de infraestrutura (`terraform apply/destroy`), não mexem em produção e não fazem commit de segredos sem confirmação explícita minha.
+
+**Fluxo de uma mudança:**
+
+```
+Ideia → Proposta (OpenSpec: requisitos + cenários + design + tarefas)
+      → Plano de testes por risco
+      → Testes de aceite falhando (ATDD)
+      → Implementação por agente especializado (uma tarefa por vez)
+      → Revisão isolada (bugs, casos de borda, segurança)
+      → Minha revisão e aprovação
+      → Arquivamento da change e atualização da spec
+      → Release versionada e deploy
+```
+
+> **Para quem avalia:** a IA acelera a execução, mas a responsabilidade pelo design, pelas decisões e pelo que vai para produção é minha. Os artefatos que mostram esse processo estão versionados no repositório: [`openspec/`](./openspec), [`.claude/agents/`](./.claude/agents), [`.claude/skills/`](./.claude/skills) e [`CLAUDE.md`](./CLAUDE.md).
+
+---
+
 ## Como Executar
 
 ### Pré-requisitos
