@@ -4,8 +4,11 @@
       "Bash(npx prettier *)",
       "Bash(openspec *)",
       "Bash(terraform fmt *)",
-      "Bash(terraform validate *)",
-      "Bash(terraform apply tfplan)"
+      "Bash(terraform validate *)"
+    ],
+    "ask": [
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)"
     ]
   }
 }
