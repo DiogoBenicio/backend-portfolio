@@ -101,15 +101,15 @@ variable "a1_display_name" {
 }
 
 variable "a1_ocpus" {
-  description = "OCPUs da A1 (limite Always Free: 2). Começa em 1 por falta de capacidade em sa-saopaulo-1; resize in-place depois."
+  description = "OCPUs da A1 (limite Always Free da conta: 2)."
   type        = number
-  default     = 1
+  default     = 2
 }
 
 variable "a1_memory_in_gbs" {
-  description = "Memória da A1 em GB (limite Always Free: 12). Começa em 6 por falta de capacidade; resize in-place depois."
+  description = "Memória da A1 em GB (limite Always Free da conta: 12)."
   type        = number
-  default     = 6
+  default     = 12
 }
 
 variable "a1_boot_volume_gbs" {

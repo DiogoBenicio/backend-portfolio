@@ -46,4 +46,4 @@ Dependências nativas:
 
 ## Capacidade A1 (tarefa 2.2)
 
-Em 2026-12-04 o `apply` de 2 OCPU/12 GB falhou com `Out of host capacity` em sa-saopaulo-1 (AD único). Decisão do usuário: criar com **1 OCPU / 6 GB** (`a1_ocpus`/`a1_memory_in_gbs`) e subir para 2/12 depois por resize in-place do A1.Flex (reboot curto), quando houver capacidade. 6 GB já cobre o orçamento de memória da stack (≈ 2,5 GB de limites), com folga menor para builds.
+Em 2026-12-04 o `apply` falhou com `Out of host capacity` em sa-saopaulo-1 (AD único), tanto em 2 OCPU/12 GB quanto em 1/6. Decisão do usuário: manter **2 OCPU / 12 GB** e tentar de novo por um retry local (a cada 10 min, até 12 h) que só aplica se o plan for exatamente "1 to add" da `portfolio_a1` e avisa pelo tópico ONS de alertas.
