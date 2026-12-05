@@ -3,11 +3,12 @@
 resource "oci_budget_budget" "free_tier" {
   compartment_id = var.compartment_id
   display_name   = "portfolio-free-tier"
-  description    = "Alerta de custo: o portfólio deve ficar em US$ 0 (Always Free)."
-  amount         = 1
-  reset_period   = "MONTHLY"
-  target_type    = "COMPARTMENT"
-  targets        = [var.compartment_id]
+  # Sem acento: a API de budget grava acentos como entidades HTML e o plan acusaria diff eterno.
+  description  = "Alerta de custo: o portfolio deve ficar em US$ 0 (Always Free)."
+  amount       = 1
+  reset_period = "MONTHLY"
+  target_type  = "COMPARTMENT"
+  targets      = [var.compartment_id]
 }
 
 resource "oci_budget_alert_rule" "actual" {
