@@ -43,3 +43,7 @@ Dependências nativas:
 - Prisma (`nps-api/prisma/schema.prisma`): `binaryTargets = ["native", "linux-musl-openssl-3.0.x"]`. O `native` resolve para `linux-musl-arm64-openssl-3.0.x` quando `prisma generate` roda no build na A1 (o alvo explícito é o x64 e fica inerte). Sem troca; atenção: o build deve ocorrer na própria VM (já é a decisão), nunca copiar imagem/`.prisma` gerado em x86. Opcional: adicionar `linux-musl-arm64-openssl-3.0.x` para builds cruzados.
 - Sem outros pacotes npm nativos relevantes (bcrypt, sharp etc. ausentes); `@next/swc` e `esbuild` têm binários arm64 musl via optionalDependencies.
 - Java/JVM: sem código nativo; flags `-Xmx`/SerialGC valem em arm64.
+
+## Capacidade A1 (tarefa 2.2)
+
+Em 2026-12-04 o `apply` de 2 OCPU/12 GB falhou com `Out of host capacity` em sa-saopaulo-1 (AD único). Decisão do usuário: criar com **1 OCPU / 6 GB** (`a1_ocpus`/`a1_memory_in_gbs`) e subir para 2/12 depois por resize in-place do A1.Flex (reboot curto), quando houver capacidade. 6 GB já cobre o orçamento de memória da stack (≈ 2,5 GB de limites), com folga menor para builds.
