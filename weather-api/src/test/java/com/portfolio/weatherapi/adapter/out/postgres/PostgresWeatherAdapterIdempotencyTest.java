@@ -114,6 +114,7 @@ class PostgresWeatherAdapterIdempotencyTest {
     @Autowired private PlatformTransactionManager txManager;
 
     @Test
+    @SuppressWarnings("null")
     @DisplayName("race determinístico: B grava o mesmo slot enquanto A segura o commit; ninguém falha e o valor de A fica")
     void shouldSerializeTwoTransactionsOnSameSlot() throws Exception {
         Instant ts = Instant.parse("2025-06-01T09:00:00Z");
@@ -157,6 +158,7 @@ class PostgresWeatherAdapterIdempotencyTest {
     }
 
     @Test
+    @SuppressWarnings("null")
     @DisplayName("duas gravações do mesmo slot numa transação externa comitam sem UnexpectedRollbackException")
     void shouldNotMarkOuterTransactionRollbackOnly() {
         Instant ts = Instant.parse("2025-07-01T12:00:00Z");

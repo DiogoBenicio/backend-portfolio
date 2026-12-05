@@ -46,7 +46,6 @@ class PostgresWeatherAdapterTest {
     class SaveTests {
 
         @Test
-        @SuppressWarnings("null")
         @DisplayName("ID deve ser determinístico: city-slug + YYYY-MM-DD-HH")
         void shouldGenerateDeterministicId() {
             Instant ts = Instant.parse("2025-03-15T14:30:00Z");
@@ -90,7 +89,6 @@ class PostgresWeatherAdapterTest {
         }
 
         @Test
-        @SuppressWarnings("null")
         @DisplayName("deve mapear todos os campos corretamente")
         void shouldMapAllFields() {
             Instant ts = Instant.parse("2025-03-15T10:00:00Z");

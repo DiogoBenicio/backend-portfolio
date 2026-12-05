@@ -60,6 +60,7 @@ class GlobalExceptionHandlerLogRedactionTest {
         return new MockHttpServletRequest("GET", ENDPOINT);
     }
 
+    @SuppressWarnings("null")
     private static WebClientResponseException responseError(int status, String text) {
         org.springframework.http.HttpRequest providerRequest = new org.springframework.http.HttpRequest() {
             @Override public HttpMethod getMethod() { return HttpMethod.GET; }
@@ -72,6 +73,7 @@ class GlobalExceptionHandlerLogRedactionTest {
                 status, text, new HttpHeaders(), new byte[0], StandardCharsets.UTF_8, providerRequest);
     }
 
+    @SuppressWarnings("null")
     private static WebClientRequestException requestError() {
         return new WebClientRequestException(
                 new ConnectException("Connection refused: " + PROVIDER_URL),

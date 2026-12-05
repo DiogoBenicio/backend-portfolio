@@ -148,8 +148,10 @@ class GlobalExceptionHandlerTest {
                 handler.handleGeneral(new IllegalStateException("bug interno"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(response.getBody().status()).isEqualTo(500);
-        assertThat(response.getBody().message()).doesNotContain("bug interno");
+        ErrorResponse body = response.getBody();
+        assertNotNull(body);
+        assertThat(body.status()).isEqualTo(500);
+        assertThat(body.message()).doesNotContain("bug interno");
     }
 
     @Test

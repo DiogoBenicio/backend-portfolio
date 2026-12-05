@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 
 @Component
@@ -81,7 +82,8 @@ public class OpenMeteoClientAdapter implements HistoricalWeatherClient {
                 .bodyToMono(OpenMeteoResponse.class)
                 .timeout(timeout)
                 .onErrorMap(TimeoutException.class, e -> new WebClientRequestException(
-                        e, HttpMethod.GET, URI.create(BASE_URL), new HttpHeaders()))
+                        Objects.requireNonNull(e), Objects.requireNonNull(HttpMethod.GET),
+                        Objects.requireNonNull(URI.create(BASE_URL)), new HttpHeaders()))
                 .block();
 
         if (response == null || response.hourly() == null || response.hourly().time() == null) {

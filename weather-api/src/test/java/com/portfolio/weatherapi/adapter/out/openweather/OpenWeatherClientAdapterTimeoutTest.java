@@ -48,6 +48,7 @@ class OpenWeatherClientAdapterTimeoutTest {
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
     }
 
+    @SuppressWarnings("null")
     private static ClientResponse json(String body) {
         return ClientResponse.create(HttpStatus.OK)
                 .header("Content-Type", "application/json")

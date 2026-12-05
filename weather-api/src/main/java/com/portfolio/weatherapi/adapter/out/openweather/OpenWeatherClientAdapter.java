@@ -15,6 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
@@ -30,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Component
@@ -41,6 +44,9 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
     private static final String GEO_PATH = "/geo/1.0";
     /** Orçamento por chamada externa; garante corte mesmo com resposta lenta (streaming). */
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(6);
+    /** Lambda (e não method reference) para não violar o @NonNull do Spring na análise de nulidade. */
+    @NonNull
+    private static final Predicate<HttpStatusCode> IS_ERROR = status -> status != null && status.isError();
 
     private final WebClient webClient;
     private final WebClient geoWebClient;
@@ -67,6 +73,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
     }
 
     /** Deriva a base do geocoding (/geo/1.0) a partir da origem da base-url do clima (/data/2.5). */
+    @NonNull
     static String geoBaseUrl(String baseUrl) {
         URI uri = URI.create(baseUrl);
         String port = uri.getPort() >= 0 ? ":" + uri.getPort() : "";
@@ -87,7 +94,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("lang", properties.getLang())
                         .build())
                 .retrieve()
-                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .onStatus(IS_ERROR, this::sanitizedError)
                 .bodyToMono(OpenWeatherCurrentResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -109,7 +116,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("appid", properties.getApiKey())
                         .build())
                 .retrieve()
-                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .onStatus(IS_ERROR, this::sanitizedError)
                 .bodyToFlux(OpenWeatherGeoResponse.class)
                 .collectList()
                 .transform(this::withTimeout)
@@ -129,7 +136,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("appid", properties.getApiKey())
                         .build())
                 .retrieve()
-                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .onStatus(IS_ERROR, this::sanitizedError)
                 .bodyToFlux(OpenWeatherGeoResponse.class)
                 .collectList()
                 .transform(this::withTimeout)
@@ -144,7 +151,8 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
     private <T> Mono<T> withTimeout(Mono<T> mono) {
         return mono.timeout(timeout)
                 .onErrorMap(TimeoutException.class, e -> new WebClientRequestException(
-                        e, HttpMethod.GET, URI.create(properties.getBaseUrl()), new HttpHeaders()));
+                        Objects.requireNonNull(e), Objects.requireNonNull(HttpMethod.GET),
+                        Objects.requireNonNull(URI.create(properties.getBaseUrl())), new HttpHeaders()));
     }
 
     /** Mantém o status HTTP mas descarta URL (com appid) e corpo da mensagem de erro. */
@@ -181,7 +189,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("lang", properties.getLang())
                         .build())
                 .retrieve()
-                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .onStatus(IS_ERROR, this::sanitizedError)
                 .bodyToMono(OpenWeatherCurrentResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -206,7 +214,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("cnt", days * 8) // API retorna de 3h em 3h (8x por dia)
                         .build())
                 .retrieve()
-                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .onStatus(IS_ERROR, this::sanitizedError)
                 .bodyToMono(OpenWeatherForecastResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -231,7 +239,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                         .queryParam("cnt", 40) // máximo: 5 dias × 8 slots de 3h
                         .build())
                 .retrieve()
-                .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                .onStatus(IS_ERROR, this::sanitizedError)
                 .bodyToMono(OpenWeatherForecastResponse.class)
                 .transform(this::withTimeout)
                 .block();
@@ -362,7 +370,7 @@ public class OpenWeatherClientAdapter implements WeatherProviderClient {
                                 .queryParam("units", properties.getUnits())
                                 .build())
                         .retrieve()
-                        .onStatus(org.springframework.http.HttpStatusCode::isError, this::sanitizedError)
+                        .onStatus(IS_ERROR, this::sanitizedError)
                         .bodyToMono(OpenWeatherCurrentResponse.class)
                         .timeout(timeout)
                         .filter(r -> r.wind() != null && r.coord() != null)
