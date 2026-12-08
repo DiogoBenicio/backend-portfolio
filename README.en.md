@@ -145,6 +145,7 @@ flowchart LR
         fe[frontend<br/>prettier · next lint · typecheck · vitest]
         wa[weather-api<br/>mvn verify]
         img[build of the 4 Docker images<br/>+ leaked key check<br/>+ Trivy CRITICAL/HIGH]
+        e2e[e2e<br/>Playwright · real stack + WireMock]
     end
     dev --> codeql[CodeQL<br/>JS/TS · Java]
     ci -->|main only, all green| deploy
@@ -154,6 +155,7 @@ flowchart LR
         pull --> diff[changed-services.sh<br/>diff → services]
         diff --> build[docker compose up --build<br/>one service at a time + nginx reload]
         build --> smoke[HTTPS smoke test<br/>/ · /api/health · /api/weather/health]
+        smoke --> e2es[E2E smoke @smoke<br/>read-only]
     end
     deploy --> oci[(OCI VM)]
 ```
@@ -174,6 +176,13 @@ To enable the deploy: a `production` environment with *Deployment branches* rest
 - **CodeQL:** a dedicated workflow (`codeql.yml`) analyzes JavaScript/TypeScript and Java on every pull request to `main` and every Monday, catching new flaws in old code. It runs separately from CI, so the deploy does not wait for it.
 - **Dependabot:** every Monday at 08:00 (America/Sao_Paulo) it opens pull requests for npm (gateway, nps and frontend), Maven, base images of the Dockerfiles and the compose file, and GitHub Actions. Minor and patch updates are grouped into one pull request per ecosystem and directory; majors get their own pull request. Each pull request goes through the full CI, Trivy included, and is merged only if everything stays green.
 - **Actions pinned by SHA:** every `uses:` points to the full commit, with the tag in a comment (`@<sha> # v4.4.0`). A rewritten tag in the action's repository does not change what runs in the pipeline that holds the production SSH key; Dependabot updates SHA and comment together.
+
+### E2E tests
+
+- **`e2e/` package:** Playwright (Chromium) reaches the site only through the Nginx origin, exercising browser → Nginx → gateway → API → database: search a city and see the current weather, submit an NPS rating and see it in the list and summary, an API failure in one block without taking the panel down, and the admin flow.
+- **No secrets and no external network in CI:** the `e2e` job brings the stack up with `docker-compose.e2e.yml`, which swaps OpenWeather for a WireMock container (CI only) and uses a fake key and throwaway admin credentials. The browser aborts any origin other than the application.
+- **Failures leave evidence:** trace, video, screenshots, HTML report and container logs become artifacts; the job is in the deploy `needs`.
+- **Read-only production smoke:** after the HTTP smoke, the deploy runs the `@smoke` suite with a write guard (only `GET`/`HEAD`/`OPTIONS`; a `POST` fails the test) and without opening endpoints that persist data. Local usage: [`e2e/README.md`](e2e/README.md).
 
 ---
 

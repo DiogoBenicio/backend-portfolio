@@ -1,0 +1,40 @@
+# Override SOMENTE para CI e uso local dos testes E2E (nunca usar em produção).
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait \
+#     postgres weather-api nps-api gateway-api nginx wiremock
+# Substitui a OpenWeather por um WireMock e define credenciais descartáveis de admin
+# (valem só nesta stack efêmera; o hash tem '$$' porque o compose interpola '$').
+services:
+  wiremock:
+    image: wiremock/wiremock:3.13.2
+    container_name: portfolio-wiremock
+    command: ["--disable-banner", "--no-request-journal"]
+    volumes:
+      - ./e2e/wiremock/mappings:/home/wiremock/mappings:ro
+    mem_limit: 256m
+    networks:
+      - portfolio-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/__admin/mappings >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  weather-api:
+    environment:
+      OPENWEATHER_BASE_URL: http://wiremock:8080/data/2.5
+      OPENWEATHER_API_KEY: ci-fake-key
+    depends_on:
+      wiremock:
+        condition: service_healthy
+
+  nginx:
+    environment:
+      # Tiles não são usados pela suíte; nada de chave real aqui.
+      OPENWEATHER_API_KEY: ci-fake-key
+
+  gateway-api:
+    environment:
+      ADMIN_USERNAME: e2e-admin
+      ADMIN_PASSWORD_HASH: "$$2b$$12$$uP.nNlbOY/qd4Ir5lMzBRu4lzdLEpqVhxgumSt/JvQZfUDHFZlqk6"
+      JWT_SECRET: e2e-ci-only-jwt-secret-0d6f1b7a93c24e58

@@ -1,0 +1,16 @@
+{
+  "name": "portfolio-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes end-to-end (Playwright/Chromium) do portfólio, pela origem do Nginx",
+  "scripts": {
+    "test": "playwright test --project=full",
+    "test:smoke": "playwright test --project=smoke --grep @smoke",
+    "list": "playwright test --list"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "20.19.0",
+    "typescript": "5.8.3"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPath": "/data/2.5/weather"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "coord": {
+        "lon": -46.63,
+        "lat": -23.55
+      },
+      "weather": [
+        {
+          "id": 802,
+          "main": "Clouds",
+          "description": "céu limpo",
+          "icon": "01d"
+        }
+      ],
+      "main": {
+        "temp": 22.0,
+        "feels_like": 22.8,
+        "temp_min": 21.0,
+        "temp_max": 23.0,
+        "pressure": 1016,
+        "humidity": 65
+      },
+      "wind": {
+        "speed": 3.0,
+        "deg": 180
+      },
+      "dt": 1767355200,
+      "sys": {
+        "country": "BR"
+      },
+      "name": "São Paulo",
+      "cod": 200
+    }
+  }
+}

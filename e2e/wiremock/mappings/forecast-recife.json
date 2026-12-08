@@ -1,0 +1,472 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/data/2.5/forecast",
+    "queryParameters": {
+      "q": {
+        "matches": "^Recife.*"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "cod": "200",
+      "cnt": 20,
+      "list": [
+        {
+          "dt": 1767258000,
+          "dt_txt": "2026-01-02 09:00:00",
+          "main": {
+            "temp": 28,
+            "feels_like": 29,
+            "temp_min": 27,
+            "temp_max": 29,
+            "pressure": 1012,
+            "humidity": 70
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767268800,
+          "dt_txt": "2026-01-02 12:00:00",
+          "main": {
+            "temp": 31,
+            "feels_like": 32,
+            "temp_min": 30,
+            "temp_max": 32,
+            "pressure": 1012,
+            "humidity": 70
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767279600,
+          "dt_txt": "2026-01-02 15:00:00",
+          "main": {
+            "temp": 33,
+            "feels_like": 34,
+            "temp_min": 32,
+            "temp_max": 34,
+            "pressure": 1012,
+            "humidity": 70
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767301200,
+          "dt_txt": "2026-01-02 21:00:00",
+          "main": {
+            "temp": 26,
+            "feels_like": 27,
+            "temp_min": 25,
+            "temp_max": 27,
+            "pressure": 1012,
+            "humidity": 70
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767344400,
+          "dt_txt": "2026-01-03 09:00:00",
+          "main": {
+            "temp": 28,
+            "feels_like": 29,
+            "temp_min": 27,
+            "temp_max": 29,
+            "pressure": 1012,
+            "humidity": 71
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767355200,
+          "dt_txt": "2026-01-03 12:00:00",
+          "main": {
+            "temp": 31,
+            "feels_like": 32,
+            "temp_min": 30,
+            "temp_max": 32,
+            "pressure": 1012,
+            "humidity": 71
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767366000,
+          "dt_txt": "2026-01-03 15:00:00",
+          "main": {
+            "temp": 33,
+            "feels_like": 34,
+            "temp_min": 32,
+            "temp_max": 34,
+            "pressure": 1012,
+            "humidity": 71
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767387600,
+          "dt_txt": "2026-01-03 21:00:00",
+          "main": {
+            "temp": 26,
+            "feels_like": 27,
+            "temp_min": 25,
+            "temp_max": 27,
+            "pressure": 1012,
+            "humidity": 71
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767430800,
+          "dt_txt": "2026-01-04 09:00:00",
+          "main": {
+            "temp": 28,
+            "feels_like": 29,
+            "temp_min": 27,
+            "temp_max": 29,
+            "pressure": 1012,
+            "humidity": 72
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767441600,
+          "dt_txt": "2026-01-04 12:00:00",
+          "main": {
+            "temp": 31,
+            "feels_like": 32,
+            "temp_min": 30,
+            "temp_max": 32,
+            "pressure": 1012,
+            "humidity": 72
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767452400,
+          "dt_txt": "2026-01-04 15:00:00",
+          "main": {
+            "temp": 33,
+            "feels_like": 34,
+            "temp_min": 32,
+            "temp_max": 34,
+            "pressure": 1012,
+            "humidity": 72
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767474000,
+          "dt_txt": "2026-01-04 21:00:00",
+          "main": {
+            "temp": 26,
+            "feels_like": 27,
+            "temp_min": 25,
+            "temp_max": 27,
+            "pressure": 1012,
+            "humidity": 72
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767517200,
+          "dt_txt": "2026-01-05 09:00:00",
+          "main": {
+            "temp": 28,
+            "feels_like": 29,
+            "temp_min": 27,
+            "temp_max": 29,
+            "pressure": 1012,
+            "humidity": 73
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767528000,
+          "dt_txt": "2026-01-05 12:00:00",
+          "main": {
+            "temp": 31,
+            "feels_like": 32,
+            "temp_min": 30,
+            "temp_max": 32,
+            "pressure": 1012,
+            "humidity": 73
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767538800,
+          "dt_txt": "2026-01-05 15:00:00",
+          "main": {
+            "temp": 33,
+            "feels_like": 34,
+            "temp_min": 32,
+            "temp_max": 34,
+            "pressure": 1012,
+            "humidity": 73
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767560400,
+          "dt_txt": "2026-01-05 21:00:00",
+          "main": {
+            "temp": 26,
+            "feels_like": 27,
+            "temp_min": 25,
+            "temp_max": 27,
+            "pressure": 1012,
+            "humidity": 73
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767603600,
+          "dt_txt": "2026-01-06 09:00:00",
+          "main": {
+            "temp": 28,
+            "feels_like": 29,
+            "temp_min": 27,
+            "temp_max": 29,
+            "pressure": 1012,
+            "humidity": 74
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767614400,
+          "dt_txt": "2026-01-06 12:00:00",
+          "main": {
+            "temp": 31,
+            "feels_like": 32,
+            "temp_min": 30,
+            "temp_max": 32,
+            "pressure": 1012,
+            "humidity": 74
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767625200,
+          "dt_txt": "2026-01-06 15:00:00",
+          "main": {
+            "temp": 33,
+            "feels_like": 34,
+            "temp_min": 32,
+            "temp_max": 34,
+            "pressure": 1012,
+            "humidity": 74
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        },
+        {
+          "dt": 1767646800,
+          "dt_txt": "2026-01-06 21:00:00",
+          "main": {
+            "temp": 26,
+            "feels_like": 27,
+            "temp_min": 25,
+            "temp_max": 27,
+            "pressure": 1012,
+            "humidity": 74
+          },
+          "weather": [
+            {
+              "description": "nublado",
+              "icon": "04d"
+            }
+          ],
+          "wind": {
+            "speed": 4.0,
+            "deg": 90
+          }
+        }
+      ],
+      "city": {
+        "name": "Recife",
+        "country": "BR",
+        "coord": {
+          "lat": -8.0476,
+          "lon": -34.877
+        }
+      }
+    }
+  }
+}

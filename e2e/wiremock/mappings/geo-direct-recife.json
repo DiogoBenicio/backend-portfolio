@@ -1,0 +1,30 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/geo/1.0/direct",
+    "queryParameters": {
+      "q": {
+        "matches": "^Recife.*"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "name": "Recife",
+        "local_names": {
+          "pt": "Recife"
+        },
+        "lat": -8.0476,
+        "lon": -34.877,
+        "country": "BR",
+        "state": "Pernambuco"
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/data/2.5/weather",
+    "queryParameters": {
+      "q": {
+        "matches": "^Recife.*"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "coord": {
+        "lon": -34.877,
+        "lat": -8.0476
+      },
+      "weather": [
+        {
+          "id": 802,
+          "main": "Clouds",
+          "description": "nublado",
+          "icon": "04d"
+        }
+      ],
+      "main": {
+        "temp": 28.4,
+        "feels_like": 30.6,
+        "temp_min": 27.4,
+        "temp_max": 29.4,
+        "pressure": 1012,
+        "humidity": 74
+      },
+      "wind": {
+        "speed": 5.5,
+        "deg": 90
+      },
+      "dt": 1767355200,
+      "sys": {
+        "country": "BR"
+      },
+      "name": "Recife",
+      "cod": 200
+    }
+  }
+}

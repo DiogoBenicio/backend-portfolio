@@ -65,6 +65,13 @@ class OpenWeatherClientAdapterGeoTest {
     }
 
     @Test
+    @DisplayName("geoBaseUrl com URL de stub (OPENWEATHER_BASE_URL) deriva o geocoding da origem do stub")
+    void shouldDeriveGeoBaseUrlFromStubOrigin() {
+        assertThat(OpenWeatherClientAdapter.geoBaseUrl("http://wiremock:8080/data/2.5"))
+                .isEqualTo("http://wiremock:8080/geo/1.0");
+    }
+
+    @Test
     @DisplayName("clima por coordenadas chama /data/2.5/weather com lat, lon e mapeia")
     void shouldFetchCurrentByCoords() {
         body = """

@@ -33,7 +33,10 @@ export function CurrentWeatherCard({ weather }: CurrentWeatherCardProps) {
         </div>
 
         <div className="mt-4 flex items-end gap-3">
-          <span className="text-6xl font-light text-gray-900 dark:text-slate-100">
+          <span
+            data-testid="current-weather-temperature"
+            className="text-6xl font-light text-gray-900 dark:text-slate-100"
+          >
             {Math.round(weather.temperature)}
           </span>
           <span className="mb-2 text-3xl text-gray-400 dark:text-slate-500">°C</span>

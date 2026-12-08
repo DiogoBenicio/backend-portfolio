@@ -194,9 +194,84 @@ jobs:
       - name: Paridade README.md / README.en.md
         run: bash scripts/docs/check-readme-parity.sh
 
+  e2e:
+    timeout-minutes: 25
+    name: e2e (Playwright · stack real + WireMock)
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.e2e.yml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      # .env descartável: nenhum segredo real. A OpenWeather é o WireMock (docker-compose.e2e.yml),
+      # a chave é fictícia e as credenciais de admin de teste vivem no próprio override.
+      - name: Gerar .env descartável
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "OPENWEATHER_API_KEY=ci-fake-key"
+            echo "DOMAIN=localhost"
+            echo "NGINX_CONF=nginx.dev.conf"
+          } > .env
+
+      - name: Subir a stack (sem seed nem certbot)
+        run: $COMPOSE up -d --build --wait postgres weather-api nps-api gateway-api nginx wiremock
+
+      - name: Instalar dependências do e2e
+        working-directory: e2e
+        run: npm ci
+
+      - name: Cache dos browsers do Playwright
+        id: pw-cache
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+
+      - name: Instalar Chromium
+        working-directory: e2e
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Rodar a suíte E2E
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://localhost
+        run: npx playwright test --project=full
+
+      - name: Logs dos containers
+        if: failure()
+        run: |
+          mkdir -p e2e/test-results
+          $COMPOSE logs --no-color > e2e/test-results/compose-logs.txt 2>&1 || true
+
+      - name: Publicar artefatos de falha
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-falha
+          path: |
+            e2e/test-results
+            e2e/playwright-report
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Derrubar a stack (só no runner)
+        if: always()
+        run: $COMPOSE down -v
+
   deploy:
     name: deploy (OCI)
-    needs: [gateway-api, nps-api, frontend, weather-api, docker-build, docs]
+    needs: [gateway-api, nps-api, frontend, weather-api, docker-build, docs, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -330,6 +405,45 @@ jobs:
             echo "::error::Smoke test falhou em $url"
             exit 1
           done
+
+      # Smoke E2E somente leitura (só GET/HEAD/OPTIONS; o teste falha se algo tentar escrever).
+      # Roda no runner, não na VM. Mesma condição do deploy: sem configuração, é pulado.
+      - name: Smoke E2E (checkout)
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Smoke E2E (Node)
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Smoke E2E (dependências)
+        if: steps.check.outputs.enabled == 'true'
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Smoke E2E (@smoke contra produção)
+        if: steps.check.outputs.enabled == 'true'
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: https://${{ vars.PROD_DOMAIN }}
+        run: npx playwright test --project=smoke --grep @smoke
+
+      - name: Smoke E2E (artefatos de falha)
+        if: failure() && steps.check.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-smoke-falha
+          path: |
+            e2e/test-results
+            e2e/playwright-report
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Limpar chave
         if: always()

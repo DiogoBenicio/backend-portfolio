@@ -83,7 +83,10 @@ export default function NpsPage() {
                         <p className="text-xs text-gray-500 dark:text-slate-400">
                           Total de respostas
                         </p>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-slate-100">
+                        <p
+                          data-testid="nps-total-responses"
+                          className="text-2xl font-bold text-gray-900 dark:text-slate-100"
+                        >
                           {summary.totalResponses}
                         </p>
                       </div>
@@ -189,6 +192,7 @@ export default function NpsPage() {
                 return (
                   <div
                     key={item.id}
+                    data-testid="nps-response-card"
                     className={`flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white/70 p-6 shadow-md backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/60 ${scoreBg}`}
                   >
                     {/* Topo: avatar + nome + data */}
