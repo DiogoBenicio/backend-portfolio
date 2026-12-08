@@ -1,5 +1,6 @@
 import { HeroSection } from '@/components/landing/HeroSection'
 import { TechStackSection } from '@/components/landing/TechStackSection'
+import { AiEngineeringSection } from '@/components/landing/AiEngineeringSection'
 import { ArrowDown, Layers, Plug, Globe } from 'lucide-react'
 
 export default function HomePage() {
@@ -138,6 +139,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <AiEngineeringSection />
 
       {/* Footer */}
       <footer className="border-t border-gray-200 bg-white px-6 py-10 dark:border-gray-800 dark:bg-gray-900">
