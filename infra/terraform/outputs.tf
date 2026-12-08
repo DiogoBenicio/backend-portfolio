@@ -10,12 +10,3 @@ output "instance_private_ip" {
 output "instance_state" {
   value = oci_core_instance.portfolio.state
 }
-
-output "a1_private_ip" {
-  description = "IP privado da VM A1 (alvo do corte do IP reservado)."
-  value       = oci_core_instance.portfolio_a1.private_ip
-}
-
-output "a1_state" {
-  value = oci_core_instance.portfolio_a1.state
-}
