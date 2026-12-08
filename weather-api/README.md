@@ -71,5 +71,19 @@ docker compose logs -f weather-api
 ## Testes
 
 ```bash
-mvn test
+mvn test      # unitários (Mockito), sem Docker
+mvn verify    # unitários + integração (*IT.java, failsafe) com PostgreSQL 15 real via Testcontainers; exige Docker
+```
+
+Os ITs de persistência (`PostgresWeatherAdapter*IT`) herdam `AbstractPostgresIT` (container `postgres:15-alpine` singleton).
+O `*NonUtcTimeZoneIT` roda numa segunda execução do failsafe com a JVM em `America/Sao_Paulo`.
+
+Sem JDK no host (ex.: WSL com JDK quebrado), rode o Maven em container, montando o socket do Docker para o Testcontainers
+(o container Maven alcança o Postgres pelo host via `host.docker.internal`):
+
+```bash
+# da raiz do repositório (o pact é lido de ../contracts/pacts, então a raiz inteira é montada)
+docker run --rm -u $(id -u):$(id -g) --group-add $(stat -c %g /var/run/docker.sock) -e HOME=/tmp -v "$PWD":/work -v $HOME/.m2:/tmp/.m2 -v /var/run/docker.sock:/var/run/docker.sock \
+  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host=host.docker.internal:host-gateway \
+  -w /work/weather-api maven:3.9-eclipse-temurin-21 mvn -B -ntp verify
 ```

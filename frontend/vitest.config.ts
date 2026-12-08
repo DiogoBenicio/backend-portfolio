@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    exclude: ['**/node_modules/**', 'src/__tests__/contract/**'],
   },
   resolve: {
     alias: {

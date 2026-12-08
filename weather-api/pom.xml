@@ -25,6 +25,8 @@
         <netty.version>4.1.142.Final</netty.version>
         <jackson-bom.version>2.21.9</jackson-bom.version>
         <postgresql.version>42.7.15</postgresql.version>
+        <!-- Testcontainers vem do BOM do Boot 3.5; pact-jvm fixado (provider JUnit 5 sem broker) -->
+        <pact.version>4.6.17</pact.version>
     </properties>
 
     <dependencies>
@@ -49,11 +51,6 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>test</scope>
         </dependency>
 
         <!-- Validação -->
@@ -98,6 +95,31 @@
             <artifactId>mockito-core</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- Integração contra PostgreSQL real (Testcontainers) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Contrato consumer-driven: verificação do provedor (pacts em ../contracts/pacts) -->
+        <dependency>
+            <groupId>au.com.dius.pact.provider</groupId>
+            <artifactId>junit5</artifactId>
+            <version>${pact.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -114,28 +136,33 @@
                     </excludes>
                 </configuration>
             </plugin>
-            <!-- Testes *NonUtcTimeZoneTest rodam numa JVM iniciada fora de UTC: trocar TimeZone em runtime
-                 não reproduz regressões de fuso. Atenção: -Duser.timezone na linha de comando do Maven
-                 é repassado ao fork e anula este argLine. -->
+            <!-- Unitários (surefire, `mvn test`) não precisam de Docker; *IT.java roda no failsafe (`mvn verify`).
+                 A execução padrão exclui *NonUtcTimeZoneIT: ele roda numa JVM iniciada fora de UTC (trocar TimeZone
+                 em runtime não reproduz regressões de fuso). Atenção: -Duser.timezone na linha de comando do Maven
+                 é repassado ao fork e anula o argLine. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <!-- As execuções integration-test/verify (id default) já vêm ligadas pelo parent do Boot. -->
                 <configuration>
+                    <includes>
+                        <include>**/*IT.java</include>
+                    </includes>
                     <excludes>
-                        <exclude>**/*NonUtcTimeZoneTest.java</exclude>
+                        <exclude>**/*NonUtcTimeZoneIT.java</exclude>
                     </excludes>
                 </configuration>
                 <executions>
                     <execution>
                         <id>non-utc-timezone</id>
                         <goals>
-                            <goal>test</goal>
+                            <goal>integration-test</goal>
                         </goals>
                         <configuration>
                             <argLine>-Duser.timezone=America/Sao_Paulo</argLine>
                             <excludes combine.self="override"/>
                             <includes>
-                                <include>**/*NonUtcTimeZoneTest.java</include>
+                                <include>**/*NonUtcTimeZoneIT.java</include>
                             </includes>
                         </configuration>
                     </execution>

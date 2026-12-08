@@ -144,7 +144,8 @@ flowchart LR
         gw[gateway-api<br/>prettier · eslint · tsc · jest]
         nps[nps-api<br/>prettier · eslint · tsc · vitest]
         fe[frontend<br/>prettier · next lint · typecheck · vitest]
-        wa[weather-api<br/>mvn verify]
+        wa[weather-api<br/>mvn verify · ITs com PostgreSQL real]
+        ct[contrato<br/>Pact: consumidor → provedores + gateway]
         img[build das 4 imagens Docker<br/>+ checagem de chave vazada<br/>+ Trivy CRITICAL/HIGH]
         e2e[e2e<br/>Playwright · stack real + WireMock]
     end
@@ -161,6 +162,7 @@ flowchart LR
     deploy --> oci[(VM OCI)]
 ```
 
+- **Integração e contrato:** weather-api e nps-api testam a persistência contra um PostgreSQL 15 real (Testcontainers); o frontend gera pacts em [`contracts/pacts`](./contracts) e as APIs os verificam, com o `PATH_REWRITES` do gateway amarrado por teste.
 - **Rebuild seletivo:** `scripts/ci/changed-services.sh` transforma o diff em serviços do compose. Mudou `gateway-api/` → só o gateway; mudou `frontend/` ou `nginx/` → só o nginx; mudou `docker-compose.yml` → tudo; mudou só docs → nada.
 - **Um deploy por vez:** `concurrency` sem cancelamento, porque dois builds simultâneos não cabem na VM de 1 GB.
 - **Deploy que falhou é refeito:** a base do diff é o último commit implantado com sucesso (`.deployed-sha` na VM), não o último `git pull`. Re-executar um run antigo não faz nada.

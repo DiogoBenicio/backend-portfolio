@@ -59,6 +59,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      # PostgreSQL 15 real (Testcontainers; o runner já tem Docker) + prisma migrate deploy
+      - run: npm run test:integration
 
   frontend:
     timeout-minutes: 15
@@ -97,6 +99,53 @@ jobs:
           java-version: "21"
           cache: maven
       - run: mvn -B -ntp verify
+
+  # Ciclo de contrato (Pact, sem broker): o consumidor regenera os pacts, o diff precisa estar limpo
+  # (pact desatualizado no commit falha), e só então os provedores e o gateway os verificam.
+  contract:
+    timeout-minutes: 20
+    name: contrato (consumidor · provedores)
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            nps-api/package-lock.json
+            gateway-api/package-lock.json
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Consumidor (frontend) gera os pacts
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test:contract
+      - name: Pact desatualizado em relação ao consumidor falha o run
+        run: git diff --exit-code contracts/pacts
+      - name: Provedor nps-api (pact-js)
+        working-directory: nps-api
+        run: |
+          npm ci
+          npx prisma generate
+          npm run test:contract
+      - name: Gateway - paths dos pacts resolvem pelo PATH_REWRITES real
+        working-directory: gateway-api
+        run: |
+          npm ci
+          npx jest src/__tests__/pactRouting.test.ts
+      - name: Provedor weather-api (pact-jvm)
+        working-directory: weather-api
+        run: >-
+          mvn -B -ntp verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false
+          -Dit.test=WeatherApiPactVerificationIT -Dit.failIfNoSpecifiedTests=false
 
   docker-build:
     timeout-minutes: 30
@@ -323,7 +372,7 @@ jobs:
 
   deploy:
     name: deploy (OCI)
-    needs: [gateway-api, nps-api, frontend, weather-api, docker-build, docs, e2e]
+    needs: [gateway-api, nps-api, frontend, weather-api, contract, docker-build, docs, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40

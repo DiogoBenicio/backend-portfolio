@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:contract": "vitest run --config vitest.contract.config.ts",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
@@ -23,6 +25,8 @@
     "fastify": "^5.12.8"
   },
   "devDependencies": {
+    "@pact-foundation/pact": "^16.5.0",
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/node": "^20.16.10",
     "@typescript-eslint/eslint-plugin": "^8.59.4",
     "@typescript-eslint/parser": "^8.59.4",

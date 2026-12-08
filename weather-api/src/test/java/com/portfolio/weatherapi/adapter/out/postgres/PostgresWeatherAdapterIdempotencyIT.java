@@ -1,13 +1,13 @@
 package com.portfolio.weatherapi.adapter.out.postgres;
 
 import com.portfolio.weatherapi.domain.model.Weather;
+import com.portfolio.weatherapi.support.AbstractPostgresIT;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,24 +23,15 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
  * Cenário "Gap-fill reexecutado sobre slots já existentes" (weather-history).
- * Usa JPA real (H2 em modo PostgreSQL) sem transação de teste, como em produção:
+ * Usa JPA real sobre PostgreSQL 15 (Testcontainers) sem transação de teste, como em produção:
  * a violação de PK dentro de @Transactional marcava rollback-only e estourava no commit.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:h2:mem:idempotency;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        // H2 com o PostgreSQLDialect herdado do application.yml desloca Instant pelo fuso da JVM
-        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect"
-})
 @Import(PostgresWeatherAdapter.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("PostgresWeatherAdapter — save idempotente")
-class PostgresWeatherAdapterIdempotencyTest {
+class PostgresWeatherAdapterIdempotencyIT extends AbstractPostgresIT {
 
     @Autowired private PostgresWeatherAdapter adapter;
     @Autowired private WeatherJpaRepository jpaRepository;

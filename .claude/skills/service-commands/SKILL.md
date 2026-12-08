@@ -20,6 +20,16 @@ Um arquivo só: `npx vitest run <caminho>` · `npx jest <caminho>` · `-Dtest=<C
 docker run --rm -v /backend-portfolio/weather-api:/app -v $HOME/.m2:/root/.m2 -w /app maven:3.9-eclipse-temurin-21-alpine mvn -o -B test
 ```
 
+`mvn verify` (ITs com Testcontainers + verificação de pact) precisa do Docker do host:
+
+```bash
+docker run --rm -u $(id -u):$(id -g) --group-add $(stat -c %g /var/run/docker.sock) -e HOME=/tmp -v /backend-portfolio:/work -v $HOME/.m2:/tmp/.m2 -v /var/run/docker.sock:/var/run/docker.sock \
+  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host=host.docker.internal:host-gateway \
+  -w /work/weather-api maven:3.9-eclipse-temurin-21 mvn -B -ntp verify
+```
+
+nps-api: `npm run test:integration` (Testcontainers) e `npm run test:contract` (pact-js). frontend: `npm run test:contract` (gera `contracts/pacts/`).
+
 - Lint é obrigatório antes de commit. Sem CI e sem E2E hoje.
 - Frontend: nunca `npm run build` com `next dev` no ar.
 - Validar em container: `docker compose up --build -d <serviço>` (nunca só restart; frontend → rebuild do `nginx`).

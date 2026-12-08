@@ -1,6 +1,7 @@
 package com.portfolio.weatherapi.adapter.out.postgres;
 
 import com.portfolio.weatherapi.domain.model.Weather;
+import com.portfolio.weatherapi.support.AbstractPostgresIT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,23 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Requisito "Instantes persistidos independentes do fuso do processo" (weather-history).
- * Roda na execução surefire {@code non-utc-timezone}, numa JVM iniciada em America/Sao_Paulo (ver pom.xml).
+ * Roda na execução failsafe {@code non-utc-timezone}, numa JVM iniciada em America/Sao_Paulo (ver pom.xml).
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:h2:mem:nonutc;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        // H2 com o PostgreSQLDialect herdado do application.yml desloca Instant pelo fuso da JVM
-        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect"
-})
 @Import(PostgresWeatherAdapter.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("PostgresWeatherAdapter — JVM fora de UTC")
-class PostgresWeatherAdapterNonUtcTimeZoneTest {
+class PostgresWeatherAdapterNonUtcTimeZoneIT extends AbstractPostgresIT {
 
     @Autowired private PostgresWeatherAdapter adapter;
     @Autowired private WeatherJpaRepository jpaRepository;
@@ -66,6 +57,9 @@ class PostgresWeatherAdapterNonUtcTimeZoneTest {
         List<Weather> read = adapter.findSensorData("Curitiba", ts.minusSeconds(1), ts.plusSeconds(1));
         assertThat(read).hasSize(1);
         assertThat(read.get(0).timestamp()).isEqualTo(ts);
+        // o id determinístico deriva do instante em UTC (15:00Z), não do fuso da JVM
+        assertThat(jpaRepository.findAll()).extracting(WeatherEntity::getId)
+                .containsExactly("curitiba-2025-08-01-15");
     }
 
     @Test
