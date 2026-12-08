@@ -1,96 +1,10 @@
-import fastify from "fastify";
-import cors from "@fastify/cors";
-import rateLimit from "@fastify/rate-limit";
 import { env } from "./config/env";
-import { registerRequestLogger } from "./middleware/requestLogger";
-import { errorHandler } from "./middleware/errorHandler";
-import { registerMetricsRoutes } from "./routes/metricsRoutes";
-import { registerProxyRoutes } from "./routes/proxyRoutes";
+import {
+  PROBLEM_MESSAGES,
+  defaultAuthConfigProblems,
+} from "./config/authStartup";
+import { buildServer } from "./app";
 import { logger, printBanner } from "./utils/logger";
-import { normalizeUrl } from "./utils/normalizeUrl";
-
-async function buildServer() {
-  const server = fastify({
-    logger: false, // log próprio via utils/logger
-    trustProxy: 1, // confiar apenas no primeiro hop (Nginx)
-    ignoreTrailingSlash: true,
-    rewriteUrl: (req) => normalizeUrl(req.url ?? "/"),
-  });
-
-  // ── Plugins ────────────────────────────────────────────────
-  await server.register(cors, {
-    origin: env.corsOrigins,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type"],
-    credentials: true,
-  });
-
-  await server.register(rateLimit, {
-    global: true,
-    max: 500, // 500 req/min por IP
-    timeWindow: "1 minute",
-    keyGenerator: (request) => request.ip,
-    addHeaders: {
-      "x-ratelimit-limit": true,
-      "x-ratelimit-remaining": true,
-      "x-ratelimit-reset": true,
-      "retry-after": true,
-    },
-    errorResponseBuilder: (_req, context) => ({
-      status: 429,
-      error: "Too Many Requests",
-      message: "Muitas requisições. Aguarde antes de tentar novamente.",
-      retryAfter: context.after,
-      retryAfterMs: context.ttl,
-    }),
-  });
-
-  // ── Middleware global ───────────────────────────────────────
-  registerRequestLogger(server);
-
-  // ── Health check ───────────────────────────────────────────
-  const healthResponse = async () => ({
-    status: "ok",
-    service: "gateway-api",
-    timestamp: new Date().toISOString(),
-  });
-  server.get("/health", healthResponse);
-  server.get("/api/health", healthResponse); // acessível via Nginx /api/*
-
-  server.get("/api/v1/health", async () => {
-    const npsOk = await fetch(`${env.npsApiUrl}/api/v1/health`, {
-      signal: AbortSignal.timeout(5000),
-    })
-      .then((r) => r.ok)
-      .catch(() => false);
-    return {
-      status: "ok",
-      service: "gateway-api",
-      timestamp: new Date().toISOString(),
-      upstream: {
-        nps: npsOk ? "ok" : "down",
-      },
-    };
-  });
-
-  // ── Rotas ──────────────────────────────────────────────────
-  registerMetricsRoutes(server);
-  registerProxyRoutes(server);
-
-  // ── Error handler ──────────────────────────────────────────
-  server.setErrorHandler(errorHandler);
-
-  // Rota não encontrada
-  server.setNotFoundHandler((_request, reply) => {
-    reply.status(404).send({
-      status: 404,
-      error: "Not Found",
-      message: "Endpoint não encontrado neste gateway",
-    });
-  });
-
-  return server;
-}
 
 async function main() {
   // Handlers globais de erros não capturados
@@ -104,6 +18,15 @@ async function main() {
   });
 
   printBanner();
+
+  const problems = defaultAuthConfigProblems();
+  if (problems.length > 0) {
+    logger.warn(
+      `Auth admin não configurada; login e rotas protegidas responderão 503: ${problems
+        .map((p) => PROBLEM_MESSAGES[p])
+        .join("; ")}`,
+    );
+  }
 
   const server = await buildServer();
 

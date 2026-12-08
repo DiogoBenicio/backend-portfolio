@@ -11,8 +11,7 @@ import { getNpsZoneColor, getNpsZoneBg } from '@/lib/utils/npsUtils'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { useTheme } from 'next-themes'
 import { PageContainer } from '@/components/layout/PageContainer'
-import { User, Trash2 } from 'lucide-react'
-import { useDeleteNpsResponse } from '@/hooks/useDeleteNpsResponse'
+import { User } from 'lucide-react'
 
 export default function NpsPage() {
   const { resolvedTheme } = useTheme()
@@ -28,11 +27,6 @@ export default function NpsPage() {
     error: errorResponses,
     refetch: refetchResponses,
   } = useNpsResponses('portfolio', 20)
-  const {
-    mutate: deleteResponse,
-    isPending: isDeleting,
-    variables: deletingId,
-  } = useDeleteNpsResponse()
 
   return (
     <PageContainer>
@@ -197,7 +191,7 @@ export default function NpsPage() {
                     key={item.id}
                     className={`flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white/70 p-6 shadow-md backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/60 ${scoreBg}`}
                   >
-                    {/* Topo: avatar + nome + data + apagar */}
+                    {/* Topo: avatar + nome + data */}
                     <div className="flex items-center gap-4">
                       <div
                         className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 text-xl font-bold ${scoreColor}`}
@@ -219,14 +213,6 @@ export default function NpsPage() {
                           })}
                         </p>
                       </div>
-                      <button
-                        onClick={() => deleteResponse(item.id)}
-                        disabled={isDeleting && deletingId === item.id}
-                        className="shrink-0 rounded-lg p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:text-slate-500 dark:hover:bg-red-900/30 dark:hover:text-red-400"
-                        title="Apagar avaliação"
-                      >
-                        <Trash2 size={15} />
-                      </button>
                     </div>
 
                     {/* Comentário */}

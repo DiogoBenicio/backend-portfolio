@@ -109,6 +109,9 @@ services:
       CORS_ORIGINS: "http://localhost,http://nginx,https://diogoportfolio.opiniaolivre.com"
       WEATHER_API_URL: http://weather-api:8080
       NPS_API_URL: http://nps-api:3001
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      JWT_SECRET: ${JWT_SECRET}
       NODE_OPTIONS: --max-old-space-size=64
     mem_limit: 96m
     logging:

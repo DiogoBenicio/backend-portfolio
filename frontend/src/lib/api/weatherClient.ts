@@ -21,7 +21,7 @@ const weatherClient = axios.create({
 weatherClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (isGatewayRateLimit(error.response?.status, error.response?.data)) {
+    if (isGatewayRateLimit(error.response?.status, error.response?.data, error.config?.url)) {
       const retryAfter = error.response?.headers['retry-after'] as string | undefined
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('rate-limit', { detail: { retryAfter } }))
@@ -68,7 +68,4 @@ export const weatherApi = {
 
   getCalendar: (city: string, year: number, month: number): Promise<CalendarResponse> =>
     weatherClient.get('/calendar', { params: { city, year, month } }).then((r) => r.data),
-
-  populate: (city: string, date: string): Promise<CurrentWeather> =>
-    weatherClient.post('/populate', null, { params: { city, date } }).then((r) => r.data),
 }

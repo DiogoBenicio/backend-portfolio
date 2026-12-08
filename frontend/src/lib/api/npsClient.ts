@@ -11,7 +11,7 @@ const npsClient = axios.create({
 npsClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (isGatewayRateLimit(error.response?.status, error.response?.data)) {
+    if (isGatewayRateLimit(error.response?.status, error.response?.data, error.config?.url)) {
       const retryAfter = error.response?.headers['retry-after'] as string | undefined
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('rate-limit', { detail: { retryAfter } }))
@@ -34,7 +34,4 @@ export const npsApi = {
     limit?: number
     offset?: number
   }): Promise<NpsListResult> => npsClient.get('/responses', { params }).then((r) => r.data),
-
-  deleteResponse: (id: string): Promise<void> =>
-    npsClient.delete(`/responses/${id}`).then(() => undefined),
 }

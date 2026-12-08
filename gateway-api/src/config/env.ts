@@ -13,6 +13,10 @@ export const env = {
 
   weatherApiUrl: optional("WEATHER_API_URL", "http://localhost:8080"),
   npsApiUrl: optional("NPS_API_URL", "http://localhost:3001"),
+  // Auth do administrador: ausentes/curtos não abortam o startup (falha fechada = 503)
+  adminUsername: optional("ADMIN_USERNAME", "").trim(),
+  adminPasswordHash: optional("ADMIN_PASSWORD_HASH", "").trim(),
+  jwtSecret: optional("JWT_SECRET", ""),
   corsOrigins: (() => {
     const parsed = optional(
       "CORS_ORIGINS",

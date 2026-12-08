@@ -1,9 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useWeatherCalendar } from '@/hooks/useWeatherCalendar'
-import { weatherApi } from '@/lib/api/weatherClient'
 import { cn } from '@/lib/utils/cn'
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -35,15 +33,6 @@ export function CalendarHeatmap({ city, initialYear, initialMonth }: Props) {
   const [month, setMonth] = useState(initialMonth) // 1-12
 
   const { data, isLoading } = useWeatherCalendar(city, year, month)
-  const queryClient = useQueryClient()
-
-  const { mutate: populate, isPending: populating } = useMutation({
-    mutationFn: (date: string) => weatherApi.populate(city, date),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['weather', 'calendar', city, year, month] })
-    },
-    onError: () => {},
-  })
 
   const daysWithData = new Set(data?.daysWithData ?? [])
 
@@ -51,9 +40,6 @@ export function CalendarHeatmap({ city, initialYear, initialMonth }: Props) {
   const firstDay = new Date(year, month - 1, 1).getDay() // 0=Sun
   const daysInMonth = new Date(year, month, 0).getDate()
   const todayStr = now.toISOString().split('T')[0]
-  const minClickableDate = new Date(now)
-  minClickableDate.setDate(minClickableDate.getDate() - 6)
-  const minClickableStr = minClickableDate.toISOString().split('T')[0]
 
   const cells: (number | null)[] = [
     ...Array(firstDay).fill(null),
@@ -84,11 +70,6 @@ export function CalendarHeatmap({ city, initialYear, initialMonth }: Props) {
 
   function isFuture(day: number) {
     return dateString(day) > todayStr
-  }
-
-  function isOutsideWindow(day: number) {
-    const ds = dateString(day)
-    return ds < minClickableStr || ds > todayStr
   }
 
   return (
@@ -143,7 +124,7 @@ export function CalendarHeatmap({ city, initialYear, initialMonth }: Props) {
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-gray-200 dark:bg-slate-700" />
-          Sem dados (últimos 6 dias: clique para buscar)
+          Sem dados
         </span>
       </div>
 
@@ -175,37 +156,31 @@ export function CalendarHeatmap({ city, initialYear, initialMonth }: Props) {
                 const ds = dateString(day)
                 const hasData = daysWithData.has(ds)
                 const future = isFuture(day)
-                const outsideWindow = isOutsideWindow(day)
-                const canFetch = !hasData && !future && !outsideWindow && !populating
 
                 return (
-                  <button
+                  <div
                     key={ds}
-                    disabled={!canFetch && !hasData}
-                    onClick={() => canFetch && populate(ds)}
                     title={
                       future
                         ? 'Data futura'
                         : hasData
                           ? `Dados disponíveis — ${ds}`
-                          : outsideWindow
-                            ? 'Fora da janela de 6 dias'
-                            : `Clique para buscar dados de ${ds}`
+                          : `Sem dados — ${ds}`
                     }
                     className={cn(
-                      'relative flex h-9 w-full items-center justify-center rounded-md text-xs font-medium transition-all',
+                      'relative flex h-9 w-full items-center justify-center rounded-md text-xs font-medium',
                       hasData
-                        ? 'cursor-default bg-blue-500/80 text-white ring-2 ring-blue-400/40'
-                        : future || outsideWindow
-                          ? 'cursor-default bg-gray-100 text-gray-300 dark:bg-slate-800/50 dark:text-slate-600'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                        ? 'bg-blue-500/80 text-white ring-2 ring-blue-400/40'
+                        : future
+                          ? 'bg-gray-100 text-gray-300 dark:bg-slate-800/50 dark:text-slate-600'
+                          : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-400'
                     )}
                   >
                     {day}
                     {hasData && (
                       <span className="absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-blue-300" />
                     )}
-                  </button>
+                  </div>
                 )
               })}
             </div>

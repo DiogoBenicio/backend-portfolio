@@ -62,3 +62,17 @@ describe('isGatewayRateLimit', () => {
     expect(isGatewayRateLimit(undefined, undefined)).toBe(false)
   })
 })
+
+describe('isGatewayRateLimit em /api/auth/*', () => {
+  const body = { retryAfterMs: 1000 }
+
+  it('não deve tratar 429 de rotas de auth como bloqueio global', () => {
+    expect(isGatewayRateLimit(429, body, '/auth/login')).toBe(false)
+    expect(isGatewayRateLimit(429, body, '/api/auth/refresh')).toBe(false)
+  })
+
+  it('deve manter o bloqueio para as demais rotas', () => {
+    expect(isGatewayRateLimit(429, body, '/current')).toBe(true)
+    expect(isGatewayRateLimit(429, body, '/authors')).toBe(true)
+  })
+})

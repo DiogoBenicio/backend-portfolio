@@ -21,6 +21,21 @@ export function errorHandler(
   const err = error as GatewayError;
   const status = err.statusCode ?? err.status ?? 500;
 
+  // Corpo inválido em /api/auth/*: a mensagem do parser cita trecho do corpo
+  // (pode conter senha); não vai para a resposta nem para o log.
+  const path = request.url.split("?")[0];
+  const isBodyParseError =
+    err.name === "SyntaxError" ||
+    (err.code?.startsWith("FST_ERR_CTP") && status < 500);
+  if (path.startsWith("/api/auth/") && isBodyParseError && status !== 413) {
+    logger.warn(`Corpo inválido em rota de auth  [${request.method} ${path}]`);
+    return reply.status(400).send({
+      status: 400,
+      error: "Bad Request",
+      message: "Corpo da requisição inválido",
+    });
+  }
+
   // Erros de validação do Fastify
   if (err.code === "FST_ERR_VALIDATION" || err.validation) {
     logger.warn(

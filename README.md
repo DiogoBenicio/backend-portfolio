@@ -74,7 +74,8 @@ Nginx (HTTPS/TLS) ──── único ponto de entrada ────────�
                        ├── Rate limiting (500 req/min por IP)
                        ├── CORS controlado por origem
                        ├── Request logging estruturado
-                       ├── Preparado para JWT / API Key / OAuth2
+                       ├── Auth do admin: JWT (HS256, 15 min) + refresh em cookie HttpOnly
+                       │   (escrita/custo protegidos; só POST /api/nps/responses e GETs são públicos)
                        │
                        ├── /api/weather/* → Weather API
                        │                        └── PostgreSQL

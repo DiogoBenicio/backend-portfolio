@@ -11,7 +11,8 @@ Achado só conta com **cenário de exploração concreto**; sem ele é "suspeita
 
 - Só o nginx publica portas. Serviço novo com `ports:` no compose (fora `127.0.0.1`) = alto.
 - Toda rota pública passa pelo gateway; nada de `location` no nginx apontando direto para weather-api/nps-api.
-- Rotas sensíveis sem auth hoje (conhecidas): `DELETE /api/nps/responses/:id`, `POST /api/weather/populate` e `/refresh`. Não amplie esse conjunto; mudança aqui exige change do OpenSpec.
+- Escrita e rotas de custo exigem JWT de admin no gateway (negado por padrão; só `POST /api/nps/responses`, `GET` e `/api/auth/*` são públicos). Rota de escrita nova sem entrar em `isProtected` = alto. Mudança aqui exige change do OpenSpec (`add-admin-auth`).
+- Auth: HS256 fixo, `iss`/`sub`/`exp` validados, refresh opaco só com hash no servidor, cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`; `Authorization` e cookies nunca vão aos upstreams; `ADMIN_PASSWORD_HASH` e `JWT_SECRET` só em `.env`.
 
 ## Rate limit e IP
 

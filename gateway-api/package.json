@@ -24,10 +24,13 @@
     "verbose": true
   },
   "dependencies": {
+    "@fastify/cookie": "^9.4.0",
     "@fastify/cors": "^8.0.0",
     "@fastify/rate-limit": "^9.1.0",
     "axios": "^1.7.7",
-    "fastify": "^4.28.2"
+    "bcryptjs": "^3.0.3",
+    "fastify": "^4.28.2",
+    "jose": "^5.10.0"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
