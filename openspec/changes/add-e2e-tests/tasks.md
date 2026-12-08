@@ -22,8 +22,8 @@
 
 ## 4. Pipeline (agente: deploy)
 
-- [ ] 4.1 Adicionar o job `e2e` ao `.github/workflows/ci.yml` (gera `.env` descartável, `docker compose -f ... up -d --build --wait`, cache dos browsers, `playwright install --with-deps chromium`, execução, `timeout-minutes: 25`); verificar com `actionlint` e um PR de teste verde
-- [ ] 4.2 Publicar artefatos em falha (`if: failure()`: `e2e/test-results`, `e2e/playwright-report`, `docker compose logs`) e fazer `docker compose down -v` só no runner (`if: always()`); verificar quebrando um teste de propósito no PR e baixando o trace
+- [ ] 4.1 Adicionar o job `e2e` ao `.github/workflows/ci.yml` (gera `.env` descartável, `docker compose -f ... up -d --build --wait`, cache dos browsers, `playwright install --with-deps chromium`, execução, `timeout-minutes: 25`); verificar com `actionlint` e um PR de teste verde — **implementado; a verificação no GitHub Actions fica para o primeiro push**
+- [ ] 4.2 Publicar artefatos em falha (`if: failure()`: `e2e/test-results`, `e2e/playwright-report`, `docker compose logs`) e fazer `docker compose down -v` só no runner (`if: always()`); verificar quebrando um teste de propósito no PR e baixando o trace — **implementado; a verificação no GitHub Actions fica para o primeiro push**
 - [x] 4.3 Incluir `e2e` no `needs` do job `deploy`; verificar com `actionlint` e lendo a ordem no gráfico do run
 - [x] 4.4 Acrescentar ao job `deploy`, depois do passo "Smoke test", `actions/checkout`, `setup-node`, `npm ci` em `e2e/`, `playwright install --with-deps chromium` e `npx playwright test --grep @smoke` com `E2E_BASE_URL=https://${{ vars.PROD_DOMAIN }}`, sob a mesma condição `steps.check.outputs.enabled == 'true'`; verificar com `actionlint` e simulando as variáveis ausentes (passo pulado)
 - [x] 4.5 Atualizar `README.md` com a seção de testes E2E e o diagrama do pipeline; verificar com `grep -n "E2E" README.md`
@@ -35,12 +35,12 @@
 
 ## 6. Revisão (agentes: reviewer, operador)
 
-- [ ] 6.1 Revisar o diff com `bmad-review-adversarial-general` e `bmad-tea-test-review` (flakiness, esperas fixas, seletores frágeis); verificar com o relatório sem achados altos e `openspec validate --all --strict` verde
+- [x] 6.1 Revisar o diff com `bmad-review-adversarial-general` e `bmad-tea-test-review` (flakiness, esperas fixas, seletores frágeis); verificar com o relatório sem achados altos e `openspec validate --all --strict` verde — revisado pelo `reviewer` em 2026-12-08: 0 achados altos; smoke documentado como detecção pós-deploy
 - [ ] 6.2 (operador) No primeiro push na `main` com tudo ativo, conferir o smoke `@smoke` no run de deploy e nos logs do Nginx de produção que nenhum `POST` partiu dele; verificar com `ssh portfolio-oci` e `sudo docker logs portfolio-nginx | grep POST` sem requisições da suíte
 
 ## Notas da aplicação
 
 - 3.1 (rede observada ao carregar, contra a stack local): `/dashboard/weather` dispara `GET /current`, `/forecast`, `/sensors`, `/calendar` (e `/geocode` ao digitar); `/dashboard/ecosystem` dispara `GET /current` (São Paulo, no `LiveMetrics`), `/metrics`, `/health`, `/weather/health` e `/nps/summary`; `/dashboard/map` dispara `GET /windfield`; `/dashboard/nps` dispara `/nps/summary` e `/nps/responses`. `GET /current` e `GET /sensors` gravam no banco (`save`), então o smoke os aborta no browser (somente leitura também nos dados) e usa `/dashboard/map` para o autocomplete. Decisão da questão em aberto: o upsert do `GET /current` fica fora do smoke.
 - 4.1 e 4.2 estão implementados e passam no `actionlint`, mas ficam abertas: a verificação pede um PR de teste verde e um teste quebrado de propósito com o trace baixado (operador, no GitHub). 4.3 e 4.4 verificadas com `actionlint`; o passo do smoke herda `steps.check.outputs.enabled == 'true'`.
-- 6.1 não foi executada por este agente (revisão fica para o `reviewer`).
+- 6.1 feita pelo `reviewer` em 2026-12-08.
 - Local (WSL): `localhost:80` do host não chega ao Nginx; a suíte rodou em container Playwright com `--network container:portfolio-nginx` (documentado em `e2e/README.md`).

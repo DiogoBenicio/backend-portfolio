@@ -129,7 +129,10 @@ jobs:
           npm ci
           npm run test:contract
       - name: Pact desatualizado em relação ao consumidor falha o run
-        run: git diff --exit-code contracts/pacts
+        # status --porcelain também pega pact novo não rastreado (git diff não vê).
+        run: |
+          git status --porcelain contracts/pacts
+          test -z "$(git status --porcelain contracts/pacts)"
       - name: Provedor nps-api (pact-js)
         working-directory: nps-api
         run: |
@@ -141,6 +144,9 @@ jobs:
         run: |
           npm ci
           npx jest src/__tests__/pactRouting.test.ts
+      # O job weather-api (mvn verify) também roda este IT; a repetição aqui é intencional para o
+      # job contract ser autocontido. -Dit.test vale para as duas execuções do failsafe (UTC e
+      # America/Sao_Paulo), então o pact é verificado nos dois fusos.
       - name: Provedor weather-api (pact-jvm)
         working-directory: weather-api
         run: >-
@@ -242,6 +248,8 @@ jobs:
         run: sh scripts/docs/check-postmortems.sh
       - name: Paridade README.md / README.en.md
         run: bash scripts/docs/check-readme-parity.sh
+      - name: Recusas de alvo remoto do loadtest/run.sh (sem Docker, sem k6)
+        run: bash loadtest/test-run.sh
 
   e2e:
     timeout-minutes: 25
@@ -355,7 +363,9 @@ jobs:
 
       - name: Logs dos containers
         if: failure()
-        run: $COMPOSE logs --no-color --tail=300 > loadtest/results/compose-logs.txt 2>&1 || true
+        run: |
+          mkdir -p loadtest/results
+          $COMPOSE logs --no-color --tail=300 > loadtest/results/compose-logs.txt 2>&1 || true
 
       - name: Publicar resumo (k6)
         if: always()

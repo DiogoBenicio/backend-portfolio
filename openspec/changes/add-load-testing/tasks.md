@@ -15,8 +15,8 @@
 
 ## 3. CI (agente: deploy)
 
-- [ ] 3.1 Adicionar o job `load-test` ao `ci.yml` (só `workflow_dispatch`, sem acesso ao environment `production`, sobe a stack com o override, espera os healthchecks, roda os três cenários com 70 s entre `load` e `rate-limit`, sobe o resumo JSON como artefato e derruba a stack com `down` sem `-v` do projeto de teste); verificar com `actionlint` e um disparo manual verde
-- [ ] 3.2 Rodar o job com um threshold propositalmente violado numa branch descartável; verificar o job vermelho e o artefato disponível
+- [ ] 3.1 Adicionar o job `load-test` ao `ci.yml` (só `workflow_dispatch`, sem acesso ao environment `production`, sobe a stack com o override, espera os healthchecks, roda os três cenários com 70 s entre `load` e `rate-limit`, sobe o resumo JSON como artefato e derruba a stack com `down` sem `-v` do projeto de teste); verificar com `actionlint` e um disparo manual verde — **implementado; a verificação no GitHub Actions fica para o primeiro push**
+- [ ] 3.2 Rodar o job com um threshold propositalmente violado numa branch descartável; verificar o job vermelho e o artefato disponível — **implementado; a verificação no GitHub Actions fica para o primeiro push**
 
 ## 4. Resultados e documentação (agente: deploy)
 

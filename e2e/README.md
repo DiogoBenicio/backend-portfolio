@@ -36,7 +36,7 @@ npm test                                # projeto "full"
 E2E_BASE_URL=https://<dominio> npx playwright test --project=smoke --grep @smoke
 ```
 
-Só `GET`/`HEAD`/`OPTIONS`: qualquer escrita é abortada no browser e derruba o teste. GETs que gravam no servidor (`/api/weather/current` e `/api/weather/sensors`) também são abortados, então o smoke não abre a página de clima. No CI roda no job `deploy`, depois do smoke HTTP.
+Só `GET`/`HEAD`/`OPTIONS`: qualquer escrita é abortada no browser e derruba o teste. GETs que gravam no servidor (`/api/weather/current` e `/api/weather/sensors`) também são abortados, então o smoke não abre a página de clima. No CI roda no job `deploy`, depois do smoke HTTP. É **detecção pós-deploy, não gate**: quando falha, o run fica vermelho mas a versão nova já está no ar. O rollback é manual: `git checkout <tag anterior>` em `/portfolio` na VM e rebuild (skill `prod-deploy`).
 
 ## Mapeamentos do WireMock
 

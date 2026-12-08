@@ -28,7 +28,7 @@ Os limites do gateway são constantes no código (`app.ts`, `proxyRoutes.ts`); o
 
 ## Resultados
 
-Ambiente das medições: **2026-12-08**, versão **v1.2.0**, commit base `d7f7bae` (mais os arquivos novos de `loadtest/`, ainda não commitados), WSL2 (kernel 6.18.58.1-microsoft-standard-WSL2) sobre Windows, CPU Intel CC150 3,5 GHz com **16 CPUs lógicas** (`nproc` = 16), **13,6 GB de RAM** visíveis ao WSL (`free -m`: 13977 MB), swap 4 GB, outros containers de desenvolvimento rodando ao mesmo tempo. Não é o hardware da VM (OCI E2 Micro, 1/8 OCPU, 1 GB). Uso de memória observado durante o load: weather-api ~300 MB de 420, gateway ~30 de 96, nps-api ~59 de 128, postgres ~50 de 256.
+Ambiente das medições: **2026-12-08**, versão **v1.2.0**, commit `4bf7691` (código de `loadtest/` idêntico ao medido), WSL2 (kernel 6.18.58.1-microsoft-standard-WSL2) sobre Windows, CPU Intel CC150 3,5 GHz com **16 CPUs lógicas** (`nproc` = 16), **13,6 GB de RAM** visíveis ao WSL (`free -m`: 13977 MB), swap 4 GB, outros containers de desenvolvimento rodando ao mesmo tempo. Não é o hardware da VM (OCI E2 Micro, 1/8 OCPU, 1 GB). Uso de memória observado durante o load: weather-api ~300 MB de 420, gateway ~30 de 96, nps-api ~59 de 128, postgres ~50 de 256.
 
 | Data | Versão | Hardware | Cenário | Requisições | RPS | p50 | p95 | p99 | Erros | 429 |
 |---|---|---|---|---|---|---|---|---|---|---|

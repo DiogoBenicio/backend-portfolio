@@ -16,7 +16,7 @@
 - [x] 3.1 Adicionar `@pact-foundation/pact` ao frontend e o script `test:contract` (`vitest run src/__tests__/contract`); verificar com `npm run test:contract` executando um teste vazio sem erro
 - [x] 3.2 Escrever `src/__tests__/contract/weatherClient.pact.test.ts` (`// @vitest-environment node`, `NEXT_PUBLIC_WEATHER_API_URL` = `<mock>/api/weather`, import dinâmico do cliente) cobrindo os 10 métodos de `weatherApi` com matchers de tipo; verificar com `npm run test:contract` gerando `contracts/pacts/frontend-weather-api.json`
 - [x] 3.3 Escrever `npsClient.pact.test.ts` para `submit`, `getSummary`, `listResponses` e `deleteResponse`; verificar com `npm run test:contract` gerando `frontend-nps-api.json`
-- [ ] 3.4 Commitar os pacts gerados e criar `contracts/README.md` (como regenerar, como verificar, convenção do path público); verificar com `npm run test:contract` seguido de `git diff --exit-code contracts/pacts` limpo
+- [x] 3.4 Commitar os pacts gerados e criar `contracts/README.md` (como regenerar, como verificar, convenção do path público); verificar com `npm run test:contract` seguido de `git diff --exit-code contracts/pacts` limpo (commit 070355c)
 
 ## 4. Contrato: provedores e gateway (agente: backend)
 
@@ -27,11 +27,11 @@
 
 ## 5. CI (agente: deploy)
 
-- [ ] 5.1 Em `.github/workflows/ci.yml`, garantir que o job `weather-api` (`mvn verify`) rode os ITs com Docker e adicionar o passo `npm run test:integration` ao job `nps-api`; verificar com `actionlint` e um run de pull request verde
-- [ ] 5.2 Adicionar o job `contract` (frontend `test:contract` → `git diff --exit-code contracts/pacts` → provedores e teste do gateway) e incluí-lo em `needs` do `deploy`; verificar com `actionlint` e um PR de teste que altera o `weatherClient` sem commitar o pact, esperando o job falhar
-- [ ] 5.3 Medir o tempo adicional do CI e anotar no README (seção CI/CD); verificar comparando a duração de dois runs
+- [ ] 5.1 Em `.github/workflows/ci.yml`, garantir que o job `weather-api` (`mvn verify`) rode os ITs com Docker e adicionar o passo `npm run test:integration` ao job `nps-api`; verificar com `actionlint` e um run de pull request verde — **implementado; a verificação no GitHub Actions fica para o primeiro push**
+- [ ] 5.2 Adicionar o job `contract` (frontend `test:contract` → `git diff --exit-code contracts/pacts` → provedores e teste do gateway) e incluí-lo em `needs` do `deploy`; verificar com `actionlint` e um PR de teste que altera o `weatherClient` sem commitar o pact, esperando o job falhar — **implementado; a verificação no GitHub Actions fica para o primeiro push**
+- [ ] 5.3 Medir o tempo adicional do CI e anotar no README (seção CI/CD); verificar comparando a duração de dois runs — **implementado; a verificação no GitHub Actions fica para o primeiro push**
 
 ## 6. Fechamento (agente: operador)
 
 - [x] 6.1 Confirmar que `add-ci-cd-pipeline` está mergeada na `main` antes de aplicar o grupo 5; verificar com `git log origin/main -- .github/workflows/ci.yml`
-- [ ] 6.2 Conferir `openspec validate --all --strict` e atualizar o README (números de testes e menção a contrato) e o `README.en.md` se já existir; verificar com os dois validados
+- [x] 6.2 Conferir `openspec validate --all --strict` e atualizar o README (números de testes e menção a contrato) e o `README.en.md` se já existir; verificar com os dois validados
