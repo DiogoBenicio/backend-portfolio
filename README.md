@@ -1,5 +1,7 @@
 # Backend Portfolio — Diogo Silveira Benício
 
+[English](README.en.md) | Português
+
 > Full Stack Engineer | Node.js • React • Java • PostgreSQL | Cloud & Data Platforms
 
 Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetura hexagonal, SOA, segurança em camadas e infraestrutura containerizada. Deploy em produção na Oracle Cloud (OCI) com HTTPS via Let's Encrypt.
@@ -7,6 +9,8 @@ Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetu
 [![Version](https://img.shields.io/badge/version-v1.2.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.2.0)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 [![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
+
+![Demonstração: navegação pelo site em produção (clima, mapa, NPS e observabilidade) e um run do CI no GitHub Actions](docs/assets/demo.gif)
 
 ---
 
@@ -20,6 +24,7 @@ Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetu
 | **Arquitetura que aguenta mudança** | Hexagonal em Java e em Node: a troca de Elasticsearch por PostgreSQL não tocou em nenhum caso de uso |
 | **Segurança em camadas** | Nginx como única entrada web (80 → 443), TLS 1.2/1.3, CSP, rate limit por rota, fail2ban, chave da OpenWeather só no backend (o build falha se ela vazar para o bundle) |
 | **Processo de engenharia** | Comportamento descrito em specs versionadas (OpenSpec), com cenários como critério de aceite e changelog por release |
+| **Post-mortems blameless** | Incidentes de produção registrados com linha do tempo verificável no git e ações rastreáveis: [gateway devolvendo 500 no lugar de 429 e chave da OpenWeather exposta](docs/postmortems/README.md) |
 
 ### Em números
 
@@ -30,6 +35,22 @@ Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetu
 | Limites de memória dos containers | **900 MB** nos 4 serviços com limite (postgres 256 · weather 420 · nps 128 · gateway 96); nginx sem limite, poucos MB |
 | Custo mensal de infraestrutura | **US$ 0**, com alerta de budget acima de US$ 1 |
 | Linguagens em produção | Java 21 · TypeScript (Node 20 e Next.js 14) |
+
+---
+
+## Por onde começar
+
+Cinco arquivos para entender a arquitetura em cinco minutos, nesta ordem:
+
+| # | Arquivo | O que demonstra | O que procurar |
+|---|---|---|---|
+| 1 | [`docker-compose.yml`](docker-compose.yml) | A topologia inteira: os 5 serviços (mais certbot e seeds) numa rede interna, com só o nginx exposto à internet | Os `mem_limit` que fazem tudo caber em 1 GB e os healthchecks que ordenam a subida |
+| 2 | [`nginx/nginx.prod.conf`](nginx/nginx.prod.conf) | A única entrada web: TLS, cabeçalhos de segurança e proxy para o gateway | O redirect 80 → 443, a inclusão dos cabeçalhos de segurança (CSP em `security-headers.conf`) e o proxy de tiles do mapa, que mantém a chave da OpenWeather no servidor |
+| 3 | [`gateway-api/src/config/routeConfig.ts`](gateway-api/src/config/routeConfig.ts) | A reescrita que liga as rotas públicas `/api/*` aos serviços internos | Como cada prefixo vira um upstream e um caminho interno, num só lugar |
+| 4 | [`WeatherDataRepository.java`](weather-api/src/main/java/com/portfolio/weatherapi/domain/port/out/WeatherDataRepository.java) com [`PostgresWeatherAdapter.java`](weather-api/src/main/java/com/portfolio/weatherapi/adapter/out/postgres/PostgresWeatherAdapter.java) | A arquitetura hexagonal na prática: a porta de saída e o adapter que substituiu o Elasticsearch | A porta sem nenhuma dependência de framework e o adapter como único lugar que conhece o PostgreSQL |
+| 5 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | A entrega contínua: lint, testes, build e varredura das imagens, deploy na VM | O gate do Trivy, o rebuild seletivo e o smoke test depois do deploy |
+
+O comportamento de cada serviço está especificado em [`openspec/specs/`](openspec/specs). Para rodar tudo localmente: `cp .env.example .env && make dev` (detalhes em [Como Executar](#como-executar)).
 
 ---
 
@@ -123,8 +144,9 @@ flowchart LR
         nps[nps-api<br/>prettier · eslint · tsc · vitest]
         fe[frontend<br/>prettier · next lint · typecheck · vitest]
         wa[weather-api<br/>mvn verify]
-        img[build das 4 imagens Docker<br/>+ checagem de chave vazada]
+        img[build das 4 imagens Docker<br/>+ checagem de chave vazada<br/>+ Trivy CRITICAL/HIGH]
     end
+    dev --> codeql[CodeQL<br/>JS/TS · Java]
     ci -->|só na main e com tudo verde| deploy
     subgraph deploy [Job deploy]
         direction TB
@@ -144,6 +166,14 @@ flowchart LR
 - **Seguro para forks:** sem os secrets, o deploy é pulado com aviso e o CI continua valendo.
 
 Para ativar o deploy: environment `production` com *Deployment branches* restrito à `main`, e nele (não no repositório) os secrets `OCI_SSH_HOST`, `OCI_SSH_USER`, `OCI_SSH_KEY`, `OCI_SSH_KNOWN_HOSTS` (saída de `ssh-keyscan <host>`) e a variável `PROD_DOMAIN`. Usar uma chave dedicada ao deploy, com `restrict` no `authorized_keys`.
+
+### Segurança da cadeia de suprimentos
+
+- **Trivy nas imagens:** cada uma das 4 imagens é varrida no job `docker-build`; o CI falha em vulnerabilidade CRITICAL ou HIGH que já tenha correção (as sem correção não bloqueiam). O resultado vai em SARIF para a aba Security em push e em PR do próprio repositório.
+- **Exceções com prazo:** CVE aceita fica no `.trivyignore` com `motivo` e `revisar até`; `scripts/ci/check-trivyignore.sh` falha o CI se faltar justificativa ou se a data vencer.
+- **CodeQL:** workflow próprio (`codeql.yml`) analisa JavaScript/TypeScript e Java em todo PR para a `main` e toda segunda-feira, pegando falhas novas em código antigo. Roda separado do CI, então o deploy não espera por ele.
+- **Dependabot:** toda segunda às 08:00 (America/Sao_Paulo) abre PRs para npm (gateway, nps e frontend), Maven, imagens base dos Dockerfiles e do compose e GitHub Actions. Minor e patch vêm agrupados num PR por ecossistema e diretório; major vem em PR próprio. Cada PR passa pelo CI inteiro, inclusive o Trivy, e só é mesclado se tudo continuar verde.
+- **Actions fixadas por SHA:** todo `uses:` aponta para o commit completo, com a tag em comentário (`@<sha> # v4.4.0`). Uma tag reescrita no repositório da action não muda o que roda no pipeline que tem a chave SSH de produção; o Dependabot atualiza SHA e comentário juntos.
 
 ---
 
@@ -244,8 +274,10 @@ Ideia → Proposta (OpenSpec: requisitos + cenários + design + tarefas)
 cp .env.example .env
 # Edite .env: OPENWEATHER_API_KEY, POSTGRES_PASSWORD
 
-docker compose up --build -d
+make dev
 ```
+
+`make dev` sobe a stack com o nginx de desenvolvimento (`NGINX_CONF=nginx.dev.conf docker compose up --build -d`), que inclui o proxy dos tiles do mapa. Para conferir: `curl -s -o /dev/null -w '%{http_code}' http://localhost/nginx-health` deve responder `200`. No WSL, `localhost:80` pode não alcançar o nginx; nesse caso use o IP da VM do WSL.
 
 ### Acessos após subir
 
