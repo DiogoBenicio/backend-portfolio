@@ -1,0 +1,272 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# PRs: um push novo cancela o run anterior. Na main nunca cancela (pode haver deploy em curso).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  gateway-api:
+    timeout-minutes: 10
+    name: gateway-api (lint · test · build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gateway-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: gateway-api/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check "src/**/*.{ts,js}"
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:coverage
+
+  nps-api:
+    timeout-minutes: 10
+    name: nps-api (lint · test · build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nps-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: nps-api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prettier --check "src/**/*.{ts,js}"
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+
+  frontend:
+    timeout-minutes: 15
+    name: frontend (lint · typecheck · test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check "src/**/*.{ts,tsx}"
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  weather-api:
+    timeout-minutes: 20
+    name: weather-api (mvn verify)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: weather-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B -ntp verify
+
+  docker-build:
+    timeout-minutes: 30
+    name: imagem ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: weather-api
+            context: weather-api
+            dockerfile: weather-api/Dockerfile
+          - service: nps-api
+            context: nps-api
+            dockerfile: nps-api/Dockerfile
+          - service: gateway-api
+            context: gateway-api
+            dockerfile: gateway-api/Dockerfile
+          # O build do nginx inclui o build do frontend e falha se a chave OpenWeather vazar.
+          - service: nginx
+            context: .
+            dockerfile: nginx/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    name: deploy (OCI)
+    needs: [gateway-api, nps-api, frontend, weather-api, docker-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Use secrets do ENVIRONMENT (não do repositório) com "Deployment branches: main".
+    environment:
+      name: production
+      url: https://${{ vars.PROD_DOMAIN || 'github.com' }}
+    # Deploys fazem fila: dois builds simultâneos não cabem na VM.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Verificar configuração
+        id: check
+        env:
+          HAS_KEY: ${{ secrets.OCI_SSH_KEY != '' }}
+          HAS_HOST: ${{ secrets.OCI_SSH_HOST != '' }}
+          HAS_USER: ${{ secrets.OCI_SSH_USER != '' }}
+          HAS_KNOWN: ${{ secrets.OCI_SSH_KNOWN_HOSTS != '' }}
+          PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+          OFFICIAL: ${{ github.repository == 'DiogoBenicio/backend-portfolio' }}
+        run: |
+          missing=""
+          for v in HAS_KEY HAS_HOST HAS_USER HAS_KNOWN; do
+            [ "${!v}" = "true" ] || missing="$missing ${v#HAS_}"
+          done
+          [ -n "$PROD_DOMAIN" ] || missing="$missing PROD_DOMAIN"
+
+          if [ -z "$missing" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "$OFFICIAL" = "true" ] && [ "$missing" != " KEY HOST USER KNOWN PROD_DOMAIN" ]; then
+            # Configuração parcial no repositório oficial é erro, não motivo para pular.
+            echo "::error::Configuração de deploy incompleta, faltando:$missing"
+            exit 1
+          else
+            echo "::warning::Deploy pulado (configuração ausente:$missing)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar SSH
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.OCI_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Atualizar código e reconstruir serviços alterados
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          SSH_HOST: ${{ secrets.OCI_SSH_HOST }}
+          SSH_USER: ${{ secrets.OCI_SSH_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \
+              "$SSH_USER@$SSH_HOST" bash -s -- "$GITHUB_SHA" <<'REMOTE'
+          set -euo pipefail
+          target="$1"
+          cd /portfolio
+          marker=.deployed-sha   # último commit implantado COM SUCESSO (fora do git)
+
+          # Pré-condições: checkout limpo na main. Falha fechada com mensagem clara.
+          [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || { echo "::error::/portfolio não está na main"; exit 1; }
+          git diff --quiet && git diff --cached --quiet || { echo "::error::/portfolio tem alterações locais"; git status --short; exit 1; }
+
+          git fetch --quiet origin main
+          git cat-file -e "$target^{commit}"
+
+          # Base do diff: último deploy bem-sucedido; sem marcador, o HEAD atual.
+          base="$(cat "$marker" 2>/dev/null || true)"
+          git cat-file -e "${base:-x}^{commit}" 2>/dev/null || base="$(git rev-parse HEAD)"
+
+          # Re-run de um commit antigo: já está implantado, nada a fazer.
+          if [ "$base" != "$target" ] && git merge-base --is-ancestor "$target" "$base"; then
+            echo "Commit ${target:0:7} já está contido no deploy atual (${base:0:7}); nada a fazer."
+            exit 0
+          fi
+
+          git merge --ff-only --quiet "$target"
+
+          services="$(git -c core.quotepath=false diff --no-renames --name-only "$base" "$target" \
+                      | scripts/ci/changed-services.sh)"
+          [ "$services" = "ALL" ] && services="weather-api nps-api gateway-api nginx" && full=1 || full=0
+          echo "Deploy ${base:0:7} -> ${target:0:7} | serviços: ${services:-nenhum}"
+
+          # sudo descarta variáveis exportadas: passa NGINX_CONF explicitamente nos dois caminhos.
+          if docker info >/dev/null 2>&1 </dev/null; then SUDO=(); else SUDO=(sudo -n); fi
+          dc() { "${SUDO[@]}" env NGINX_CONF=nginx.prod.conf COMPOSE_PARALLEL_LIMIT=1 \
+                   docker compose --profile prod "$@" </dev/null; }
+
+          # Um serviço por vez: a VM não comporta builds em paralelo.
+          for svc in $services; do
+            echo "::group::rebuild $svc"
+            dc up --build -d "$svc"
+            echo "::endgroup::"
+          done
+
+          if [ "$full" = 1 ]; then
+            dc up -d --remove-orphans          # postgres, seeds e certbot
+          elif [ -n "$services" ] && [[ " $services " != *" nginx "* ]]; then
+            # nginx resolve o upstream só no start; recarrega para pegar o IP do container novo.
+            dc exec -T nginx nginx -s reload
+          fi
+
+          if [ -n "$services" ]; then "${SUDO[@]}" docker image prune -f >/dev/null </dev/null; fi
+          dc ps
+          git rev-parse HEAD > "$marker"
+          REMOTE
+
+      - name: Smoke test
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+        run: |
+          for path in / /api/health /api/weather/health; do
+            url="https://$PROD_DOMAIN$path"
+            for i in $(seq 1 10); do
+              if curl -fsS -o /dev/null --max-time 10 "$url"; then
+                echo "OK  $url"
+                continue 2
+              fi
+              echo "aguardando $url ($i/10)"
+              sleep 15
+            done
+            echo "::error::Smoke test falhou em $url"
+            exit 1
+          done
+
+      - name: Limpar chave
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

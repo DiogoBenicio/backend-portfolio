@@ -1,9 +1,5 @@
 export type NpsZone =
-  | "Crítico"
-  | "Aperfeiçoamento"
-  | "Qualidade"
-  | "Excelência"
-  | "Sem dados";
+  "Crítico" | "Aperfeiçoamento" | "Qualidade" | "Excelência" | "Sem dados";
 
 export interface NpsSummary {
   page: string;

@@ -1,7 +1,6 @@
 # ─── Node ────────────────────────────────────────────────
 node_modules/
 .npm/
-package-lock.json
 pnpm-lock.yaml
 yarn.lock
 
@@ -72,3 +71,6 @@ docs/*
 .claude/settings.local.json
 .remember/
 .claudeignore
+
+# Marcador do último deploy bem-sucedido (VM)
+.deployed-sha
