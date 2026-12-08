@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@pact-foundation/pact": "^16.5.0",
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^11.14.0",
     "@types/node": "^20.16.10",
     "@typescript-eslint/eslint-plugin": "^8.59.4",
     "@typescript-eslint/parser": "^8.59.4",
