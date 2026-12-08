@@ -6,7 +6,7 @@
 
 Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetura hexagonal, SOA, segurança em camadas e infraestrutura containerizada. Deploy em produção na Oracle Cloud (OCI) com HTTPS via Let's Encrypt.
 
-[![Version](https://img.shields.io/badge/version-v1.2.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.2.0)
+[![Version](https://img.shields.io/badge/version-v1.3.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.3.0)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 [![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
 
@@ -304,6 +304,16 @@ make dev
 ---
 
 ## Changelog
+
+### v1.3.0 — 2026-12-08
+- **Área administrativa autenticada:** login com JWT (HS256) no gateway, refresh token em cookie HttpOnly com rotação e detecção de reuso; ações destrutivas saíram das páginas públicas e foram para `/admin`
+- **Backup diário do Postgres** no Object Storage da OCI, com teste de restauração e runbook
+- **Supply chain:** Dependabot, CodeQL e Trivy no CI (bloqueia CVE CRITICAL/HIGH com correção); gateway e nps-api em Fastify 5, Spring Boot 3.5.16 e imagens sem npm
+- **CI/CD no GitHub Actions** com deploy automatizado na OCI e actions fixadas por SHA
+- **Testes:** E2E com Playwright e WireMock (mais smoke em produção), carga com k6, Testcontainers com Postgres real e contratos Pact entre frontend, gateway e APIs
+- Post-mortems blameless (PM-001, PM-002), README em inglês com GIF de demonstração
+- Migração para Ampere A1 abandonada: tudo segue cabendo na VM de 1 GB
+- Currículo em PDF atualizado no botão da landing
 
 ### v1.2.0 — 2026-12-05
 - **Chave da OpenWeather fora do browser:** o frontend não chama mais a OpenWeather; geocoding e clima por coordenadas passam pela weather-api e os tiles do mapa são servidos pelo nginx

@@ -6,7 +6,7 @@ English | [Português](README.md)
 
 Technical portfolio with 5 interconnected microservices showcasing hexagonal architecture, SOA, layered security and containerized infrastructure. Running in production on Oracle Cloud (OCI) with HTTPS via Let's Encrypt.
 
-[![Version](https://img.shields.io/badge/version-v1.2.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.2.0)
+[![Version](https://img.shields.io/badge/version-v1.3.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.3.0)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 [![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
 
@@ -304,6 +304,16 @@ make dev
 ---
 
 ## Changelog
+
+### v1.3.0 — 2026-12-08
+- **Authenticated admin area:** JWT (HS256) login in the gateway, refresh token in an HttpOnly cookie with rotation and reuse detection; destructive actions moved from the public pages to `/admin`
+- **Daily Postgres backup** to OCI Object Storage, with a restore test and runbook
+- **Supply chain:** Dependabot, CodeQL and Trivy in CI (blocks CRITICAL/HIGH CVEs that have a fix); gateway and nps-api on Fastify 5, Spring Boot 3.5.16 and images without npm
+- **CI/CD on GitHub Actions** with automated deploy to OCI and SHA-pinned actions
+- **Tests:** E2E with Playwright and WireMock (plus a production smoke), load testing with k6, Testcontainers with a real Postgres and Pact contracts between frontend, gateway and APIs
+- Blameless postmortems (PM-001, PM-002), English README with a demo GIF
+- Ampere A1 migration dropped: everything still fits on the 1 GB VM
+- Updated PDF résumé behind the landing page button
 
 ### v1.2.0 — 2026-12-05
 - **OpenWeather key out of the browser:** the frontend no longer calls OpenWeather; geocoding and weather by coordinates go through the weather-api and the map tiles are served by nginx
