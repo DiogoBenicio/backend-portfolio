@@ -1,0 +1,63 @@
+# Override SOMENTE para testes de carga (local e CI). Nunca usar em produção.
+#   docker compose -f docker-compose.yml -f loadtest/docker-compose.loadtest.yml \
+#     --profile loadtest up --build -d --wait postgres weather-api nps-api gateway-api nginx openweather-stub
+# Os mem_limit dos serviços de produção NÃO são alterados aqui (postgres 256m, weather-api 420m,
+# nps-api 128m, gateway-api 96m). Os serviços extras abaixo existem só na máquina de teste.
+# A OpenWeather é substituída por um WireMock que reaproveita os mappings do E2E (e2e/wiremock/mappings);
+# o atraso de 50 ms do stub é aplicado pelo k6 (setup) via /__admin/settings.
+services:
+  openweather-stub:
+    image: wiremock/wiremock:3.13.2
+    container_name: portfolio-openweather-stub
+    # Journal limitado: sem ele a memória cresce com o volume de requisições do teste.
+    command: ["--disable-banner", "--max-request-journal-entries", "500"]
+    volumes:
+      - ./e2e/wiremock/mappings:/home/wiremock/mappings:ro
+    mem_limit: 256m
+    networks:
+      - portfolio-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/__admin/mappings >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  weather-api:
+    environment:
+      OPENWEATHER_BASE_URL: http://openweather-stub:8080/data/2.5
+      OPENWEATHER_API_KEY: loadtest-fake-key
+    depends_on:
+      openweather-stub:
+        condition: service_healthy
+
+  nginx:
+    environment:
+      OPENWEATHER_API_KEY: loadtest-fake-key
+
+  gateway-api:
+    environment:
+      # Credenciais descartáveis (stack efêmera). O hash tem '$$' porque o compose interpola '$'.
+      ADMIN_USERNAME: loadtest-admin
+      ADMIN_PASSWORD_HASH: "$$2b$$12$$uP.nNlbOY/qd4Ir5lMzBRu4lzdLEpqVhxgumSt/JvQZfUDHFZlqk6"
+      JWT_SECRET: loadtest-only-jwt-secret-5c1e9a07d3b84f62
+
+  k6:
+    profiles: [loadtest]
+    image: grafana/k6:1.4.0
+    container_name: portfolio-k6
+    entrypoint: ["k6"]
+    command: ["version"]
+    user: "${LOADTEST_UID:-1000}"
+    environment:
+      BASE_URL: http://nginx
+      STUB_ADMIN_URL: http://openweather-stub:8080/__admin
+    volumes:
+      - ./loadtest:/scripts:ro
+      - ./loadtest/results:/results
+    mem_limit: 256m
+    networks:
+      - portfolio-network
+    depends_on:
+      nginx:
+        condition: service_healthy

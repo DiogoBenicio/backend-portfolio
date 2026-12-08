@@ -35,6 +35,7 @@ Technical portfolio with 5 interconnected microservices showcasing hexagonal arc
 | Container memory limits | **900 MB** across the 4 limited services (postgres 256 · weather 420 · nps 128 · gateway 96); nginx unlimited, a few MB |
 | Monthly infrastructure cost | **US$ 0**, with a budget alert above US$ 1 |
 | Languages in production | Java 21 · TypeScript (Node 20 and Next.js 14) |
+| Performance (k6, measured locally) | p95 of **~7 ms** on cached and database reads at 6 req/s, 0% errors; rate limit proven (429 on the 501st request and on the 61st geocoding request). Development machine, not the VM: [methodology and numbers](docs/performance.md) |
 
 ---
 

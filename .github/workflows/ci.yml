@@ -269,6 +269,58 @@ jobs:
         if: always()
         run: $COMPOSE down -v
 
+  # Só sob demanda (Actions > CI > Run workflow). Sem segredo da OpenWeather (stub WireMock), sem
+  # acesso ao environment "production" e fora do `needs` do deploy.
+  load-test:
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 30
+    name: load-test (k6 · stack real + stub)
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f loadtest/docker-compose.loadtest.yml --profile loadtest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # .env descartável: nenhum segredo real; a chave da OpenWeather é fictícia (override de carga).
+      - name: Gerar .env descartável
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "OPENWEATHER_API_KEY=loadtest-fake-key"
+            echo "DOMAIN=localhost"
+            echo "NGINX_CONF=nginx.dev.conf"
+          } > .env
+
+      - name: Subir a stack (sem seed nem certbot)
+        run: $COMPOSE up -d --build --wait postgres weather-api nps-api gateway-api nginx openweather-stub
+
+      - name: Smoke
+        run: loadtest/run.sh smoke
+
+      - name: Load (thresholds)
+        run: loadtest/run.sh load
+
+      # run.sh espera 70 s para a janela de rate limit do IP ficar limpa.
+      - name: Rate limit
+        run: loadtest/run.sh rate-limit
+
+      - name: Logs dos containers
+        if: failure()
+        run: $COMPOSE logs --no-color --tail=300 > loadtest/results/compose-logs.txt 2>&1 || true
+
+      - name: Publicar resumo (k6)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: loadtest-summary
+          path: loadtest/results/*
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Derrubar a stack (sem volumes, só no runner)
+        if: always()
+        run: $COMPOSE down
+
   deploy:
     name: deploy (OCI)
     needs: [gateway-api, nps-api, frontend, weather-api, docker-build, docs, e2e]

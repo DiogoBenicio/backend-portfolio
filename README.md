@@ -35,6 +35,7 @@ Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetu
 | Limites de memória dos containers | **900 MB** nos 4 serviços com limite (postgres 256 · weather 420 · nps 128 · gateway 96); nginx sem limite, poucos MB |
 | Custo mensal de infraestrutura | **US$ 0**, com alerta de budget acima de US$ 1 |
 | Linguagens em produção | Java 21 · TypeScript (Node 20 e Next.js 14) |
+| Desempenho (k6, medido localmente) | p95 de **~7 ms** em leitura com cache e banco a 6 req/s, 0% de erro; rate limit comprovado (429 na 501ª requisição e na 61ª de geocoding). Máquina de desenvolvimento, não a VM: [metodologia e números](docs/performance.md) |
 
 ---
 
