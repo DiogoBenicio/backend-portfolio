@@ -22,7 +22,7 @@
 
 ## 4. Pipeline (agente: deploy)
 
-- [ ] 4.1 Adicionar o job `e2e` ao `.github/workflows/ci.yml` (gera `.env` descartável, `docker compose -f ... up -d --build --wait`, cache dos browsers, `playwright install --with-deps chromium`, execução, `timeout-minutes: 25`); verificar com `actionlint` e um PR de teste verde — **implementado; a verificação no GitHub Actions fica para o primeiro push**
+- [x] 4.1 Adicionar o job `e2e` ao `.github/workflows/ci.yml` (gera `.env` descartável, `docker compose -f ... up -d --build --wait`, cache dos browsers, `playwright install --with-deps chromium`, execução, `timeout-minutes: 25`); verificar com `actionlint` e um PR de teste verde (job e2e verde no push da main (run 48163319681))
 - [ ] 4.2 Publicar artefatos em falha (`if: failure()`: `e2e/test-results`, `e2e/playwright-report`, `docker compose logs`) e fazer `docker compose down -v` só no runner (`if: always()`); verificar quebrando um teste de propósito no PR e baixando o trace — **implementado; a verificação no GitHub Actions fica para o primeiro push**
 - [x] 4.3 Incluir `e2e` no `needs` do job `deploy`; verificar com `actionlint` e lendo a ordem no gráfico do run
 - [x] 4.4 Acrescentar ao job `deploy`, depois do passo "Smoke test", `actions/checkout`, `setup-node`, `npm ci` em `e2e/`, `playwright install --with-deps chromium` e `npx playwright test --grep @smoke` com `E2E_BASE_URL=https://${{ vars.PROD_DOMAIN }}`, sob a mesma condição `steps.check.outputs.enabled == 'true'`; verificar com `actionlint` e simulando as variáveis ausentes (passo pulado)
@@ -44,3 +44,7 @@
 - 4.1 e 4.2 estão implementados e passam no `actionlint`, mas ficam abertas: a verificação pede um PR de teste verde e um teste quebrado de propósito com o trace baixado (operador, no GitHub). 4.3 e 4.4 verificadas com `actionlint`; o passo do smoke herda `steps.check.outputs.enabled == 'true'`.
 - 6.1 feita pelo `reviewer` em 2026-12-08.
 - Local (WSL): `localhost:80` do host não chega ao Nginx; a suíte rodou em container Playwright com `--network container:portfolio-nginx` (documentado em `e2e/README.md`).
+
+## Pendências no arquivamento (2026-12-08)
+
+As tarefas ainda abertas acima dependem do dono ou de um run real do GitHub Actions e foram consolidadas em [`docs/runbooks/pendencias-operador.md`](../../../../docs/runbooks/pendencias-operador.md).

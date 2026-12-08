@@ -27,7 +27,7 @@
 
 ## 5. CI (agente: deploy)
 
-- [ ] 5.1 Em `.github/workflows/ci.yml`, garantir que o job `weather-api` (`mvn verify`) rode os ITs com Docker e adicionar o passo `npm run test:integration` ao job `nps-api`; verificar com `actionlint` e um run de pull request verde — **implementado; a verificação no GitHub Actions fica para o primeiro push**
+- [x] 5.1 Em `.github/workflows/ci.yml`, garantir que o job `weather-api` (`mvn verify`) rode os ITs com Docker e adicionar o passo `npm run test:integration` ao job `nps-api`; verificar com `actionlint` e um run de pull request verde (weather-api e nps-api (test:integration) verdes no run 48163319681)
 - [ ] 5.2 Adicionar o job `contract` (frontend `test:contract` → `git diff --exit-code contracts/pacts` → provedores e teste do gateway) e incluí-lo em `needs` do `deploy`; verificar com `actionlint` e um PR de teste que altera o `weatherClient` sem commitar o pact, esperando o job falhar — **implementado; a verificação no GitHub Actions fica para o primeiro push**
 - [ ] 5.3 Medir o tempo adicional do CI e anotar no README (seção CI/CD); verificar comparando a duração de dois runs — **implementado; a verificação no GitHub Actions fica para o primeiro push**
 
@@ -35,3 +35,7 @@
 
 - [x] 6.1 Confirmar que `add-ci-cd-pipeline` está mergeada na `main` antes de aplicar o grupo 5; verificar com `git log origin/main -- .github/workflows/ci.yml`
 - [x] 6.2 Conferir `openspec validate --all --strict` e atualizar o README (números de testes e menção a contrato) e o `README.en.md` se já existir; verificar com os dois validados
+
+## Pendências no arquivamento (2026-12-08)
+
+As tarefas ainda abertas acima dependem do dono ou de um run real do GitHub Actions e foram consolidadas em [`docs/runbooks/pendencias-operador.md`](../../../../docs/runbooks/pendencias-operador.md).

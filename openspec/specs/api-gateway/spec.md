@@ -35,11 +35,15 @@ O gateway SHALL usar timeout de 15 s por chamada e mapear: conexão recusada/hos
 - **THEN** o cliente recebe HTTP 500 com o corpo JSON sanitizado, sem o HTML
 
 ### Requirement: CORS
-O gateway SHALL aceitar somente as origens listadas em `CORS_ORIGINS` (métodos GET, POST, PUT, DELETE, OPTIONS; cabeçalho `Content-Type`; credenciais habilitadas). A nps-api SHALL aceitar somente o gateway como origem.
+O gateway SHALL aceitar somente as origens listadas em `CORS_ORIGINS` (métodos GET, POST, PUT, DELETE, OPTIONS; cabeçalhos `Content-Type` e `Authorization`; credenciais habilitadas). A nps-api SHALL aceitar somente o gateway como origem.
 
 #### Scenario: Origem não listada
 - **WHEN** uma página de outro domínio faz `fetch` para `/api/nps/summary`
 - **THEN** a resposta não traz `Access-Control-Allow-Origin` para essa origem
+
+#### Scenario: Preflight com Authorization
+- **WHEN** uma origem listada envia preflight para `DELETE /api/nps/responses/:id` com `Authorization`
+- **THEN** a resposta permite o cabeçalho e credenciais
 
 ### Requirement: Health checks
 O gateway SHALL responder `GET /health` e `GET /api/health` com `{ status: "ok", service: "gateway-api", timestamp }`, e `GET /api/v1/health` com o mesmo corpo mais `upstream.nps` = `ok` ou `down` (checagem com timeout de 5 s).
@@ -54,10 +58,3 @@ O gateway SHALL responder `GET /health` e `GET /api/health` com `{ status: "ok",
 #### Scenario: statfs indisponível
 - **WHEN** a leitura do disco falha
 - **THEN** a resposta é HTTP 200 com `disk = null`
-
-### Requirement: Sem autenticação ativa
-O gateway SHALL NÃO exigir autenticação em nenhuma rota hoje. Introduzir autenticação SHALL exigir uma change do OpenSpec que cubra gateway, frontend e CORS.
-
-#### Scenario: Chamada anônima
-- **WHEN** um cliente sem credenciais chama `/api/nps/summary`
-- **THEN** a requisição é atendida normalmente

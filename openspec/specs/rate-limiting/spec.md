@@ -24,7 +24,7 @@ A resposta de limite excedido SHALL ser `{ status: 429, error: "Too Many Request
 - **THEN** a resposta traz `retry-after` com os segundos até a liberação
 
 ### Requirement: Bloqueio no frontend
-Ao receber 429 do rate limit do gateway (ou 500 cuja mensagem contenha "Muitas requisições"), o frontend SHALL emitir o evento `rate-limit`, rejeitar a consulta com `RateLimitError` sem novas tentativas, e bloquear o uso por 1 hora, persistindo o fim do bloqueio em `localStorage['rl-blocked-until']`. Um bloqueio ativo SHALL NÃO ser estendido por novos 429, SHALL sobreviver a recarregamento da página e SHALL expirar sozinho, exibindo contagem regressiva.
+Ao receber 429 do rate limit do gateway (ou 500 com "Muitas requisições"), o frontend SHALL emitir `rate-limit`, rejeitar a consulta com `RateLimitError` sem novas tentativas e bloquear o uso por 1 hora, com o fim em `localStorage['rl-blocked-until']`. O bloqueio SHALL NÃO ser estendido, SHALL sobreviver a recarregamento e SHALL expirar sozinho com contagem regressiva. O 429 de `/api/auth/*` SHALL NÃO acionar o bloqueio.
 
 #### Scenario: Primeiro 429
 - **WHEN** o gateway responde 429 a uma consulta de clima
@@ -37,6 +37,10 @@ Ao receber 429 do rate limit do gateway (ou 500 cuja mensagem contenha "Muitas r
 #### Scenario: Bloqueio vencido
 - **WHEN** o horário salvo já passou
 - **THEN** a chave é removida e o uso é liberado
+
+#### Scenario: Login excedeu o limite
+- **WHEN** o gateway responde 429 a `/api/auth/login`
+- **THEN** a tela de login mostra o tempo de espera e o restante do site continua utilizável, sem `rl-blocked-until`
 
 ### Requirement: Limite para consultas que consomem a cota do provedor
 O gateway SHALL limitar cada IP a 60 requisições por minuto, somadas, em `/api/weather/current/by-coords`, `/api/weather/geocode` e `/api/weather/geocode/reverse`, com a mesma resposta 429 das demais rotas. OPTIONS SHALL NÃO consumir esse limite.
@@ -55,3 +59,10 @@ O frontend SHALL identificar o 429 do rate limit do gateway pelo campo `retryAft
 #### Scenario: Cota do provedor esgotada
 - **WHEN** a weather-api repassa um 429 da OpenWeather ("Limite da API externa atingido") sem `retryAfterMs`
 - **THEN** a consulta falha com erro temporário exibido na tela, sem modal e sem bloqueio de 1 h
+
+### Requirement: Limite estrito de login
+O gateway SHALL limitar `POST /api/auth/login` a 5 requisições por minuto por IP, com o contrato 429 padrão, e SHALL limitar `/api/auth/refresh` e `/api/auth/logout` a 30 por minuto por IP. OPTIONS SHALL NÃO consumir esses limites.
+
+#### Scenario: Força bruta
+- **WHEN** um IP faz a 6ª tentativa de login dentro de um minuto
+- **THEN** a resposta é HTTP 429 com `retryAfter` e nenhuma senha é verificada

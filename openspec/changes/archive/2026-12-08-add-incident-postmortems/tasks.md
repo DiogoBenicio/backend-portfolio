@@ -34,3 +34,7 @@
 - [x] 6.3 Rodar `openspec validate --all --strict`; verificar que passa
 
 > Nota (aplicação, 2026-12-08): 5.2 fica aberta porque o `.github/workflows/ci.yml` está sendo editado por outra frente; o trecho do job `docs` foi entregue para integração manual. Em 2.4, a ação do teste de contrato do 429 ficou `aberto` e cita que o design atual de `add-integration-contract-tests` deixa o 429 fora dos pacts. `shellcheck -s sh` (imagem `koalaman/shellcheck:stable`) sem achados; o script roda em `dash`. Os testes negativos de 5.1 usaram cópias no scratchpad da sessão (seção removida, dono vazio, arquivo fora do índice, `feito` sem evidência e status inválido, contagem divergente no índice), todas com saída 1 e mensagem apontando o arquivo e o item.
+
+## Pendências no arquivamento (2026-12-08)
+
+As tarefas ainda abertas acima dependem do dono ou de um run real do GitHub Actions e foram consolidadas em [`docs/runbooks/pendencias-operador.md`](../../../../docs/runbooks/pendencias-operador.md).

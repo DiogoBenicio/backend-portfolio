@@ -26,3 +26,7 @@
 ## 5. Registro (operador)
 
 - [ ] 5.1 (Opcional) Rodar `loadtest/run.sh smoke --target https://<domínio> --i-know-this-is-production` uma vez e anotar o resultado em `docs/performance.md`; verificar com a taxa de 1 req/s e a VM sem alarme de CPU ou memória no e-mail
+
+## Pendências no arquivamento (2026-12-08)
+
+As tarefas ainda abertas acima dependem do dono ou de um run real do GitHub Actions e foram consolidadas em [`docs/runbooks/pendencias-operador.md`](../../../../docs/runbooks/pendencias-operador.md).

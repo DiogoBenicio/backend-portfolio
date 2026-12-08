@@ -33,4 +33,8 @@
 ## 5. Revisão e ativação (agentes: reviewer, operador)
 
 - [x] 5.1 Revisar o diff com `bmad-review-adversarial-general` e `bmad-review-edge-case-hunter` e o checklist de segurança; verificar com `bmad-tea-trace` mostrando cada cenário da change com teste e `openspec validate --all --strict` verde
-- [ ] 5.2 (operador) Gerar `ADMIN_PASSWORD_HASH` e `JWT_SECRET`, gravar no `.env` da VM e reconstruir o `gateway-api` (skill `prod-deploy`, só com pedido); verificar com login real em `/admin`, remoção de uma avaliação de teste e `DELETE` anônimo respondendo 401
+- [x] 5.2 (operador) Gerar `ADMIN_PASSWORD_HASH` e `JWT_SECRET`, gravar no `.env` da VM e reconstruir o `gateway-api` (skill `prod-deploy`, só com pedido); verificar com login real em `/admin`, remoção de uma avaliação de teste e `DELETE` anônimo respondendo 401 (feito em 2026-12-08 no deploy da v1.3.0: login 200, senha errada 401, refresh 200, cookie HttpOnly/Secure)
+
+## Pendências no arquivamento (2026-12-08)
+
+As tarefas ainda abertas acima dependem do dono ou de um run real do GitHub Actions e foram consolidadas em [`docs/runbooks/pendencias-operador.md`](../../../../docs/runbooks/pendencias-operador.md).

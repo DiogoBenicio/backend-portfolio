@@ -50,11 +50,15 @@ Falhas da OpenWeather SHALL ser traduzidas em: 401 (API key inválida ou ausente
 - **THEN** a chamada é abortada e a resposta é HTTP 504 em pt-BR, sem bloquear o thread além do timeout
 
 ### Requirement: Atualização forçada
-`POST /api/v1/weather/refresh` com corpo `{ "city": "..." }` SHALL buscar o clima atual da cidade, persistir e devolver a leitura, com as mesmas regras de validação de `current`.
+`POST /api/v1/weather/refresh` com corpo `{ "city": "..." }` SHALL buscar o clima atual da cidade, persistir e devolver a leitura, com as mesmas regras de validação de `current`. Pelo gateway (`POST /api/weather/refresh`) a rota SHALL exigir token de administrador.
 
 #### Scenario: Refresh de cidade válida
-- **WHEN** o cliente envia `POST /api/weather/refresh` com `{ "city": "Curitiba" }`
+- **WHEN** o administrador envia `POST /api/weather/refresh` com `{ "city": "Curitiba" }`
 - **THEN** a resposta é HTTP 200 com o clima atual de Curitiba e a leitura é persistida
+
+#### Scenario: Refresh anônimo
+- **WHEN** um cliente sem token envia `POST /api/weather/refresh`
+- **THEN** a resposta é HTTP 401 e a OpenWeather não é consultada
 
 ### Requirement: Clima atual por coordenadas
 A weather-api SHALL responder `GET /api/v1/weather/current/by-coords?lat=&lon=` com o clima atual da OpenWeather no mesmo formato de `current`, com `lat` entre -90 e 90 e `lon` entre -180 e 180. A leitura SHALL NÃO ser persistida e SHALL ser reutilizada por 10 minutos para as mesmas coordenadas arredondadas a 2 casas decimais.
@@ -86,3 +90,18 @@ A weather-api SHALL validar a presença de `OPENWEATHER_API_KEY` no startup e SH
 #### Scenario: Startup com API key presente
 - **WHEN** o serviço é iniciado com `OPENWEATHER_API_KEY` preenchida
 - **THEN** a inicialização conclui normalmente
+
+### Requirement: URL base do provedor configurável
+A weather-api SHALL aceitar `OPENWEATHER_BASE_URL` para definir a URL base da OpenWeather, com o mesmo valor padrão de hoje (`https://api.openweathermap.org/data/2.5`) quando ausente. O geocoding SHALL derivar da origem dessa URL. A chave continua obrigatória e o log SHALL continuar mascarando `appid=`.
+
+#### Scenario: Sem a variável
+- **WHEN** a weather-api sobe sem `OPENWEATHER_BASE_URL`
+- **THEN** o clima e o geocoding usam `https://api.openweathermap.org`
+
+#### Scenario: Apontando para um stub
+- **WHEN** `OPENWEATHER_BASE_URL=http://wiremock:8080/data/2.5` e a chave é `ci-fake-key`
+- **THEN** `current` e `geocode` chamam `http://wiremock:8080/data/2.5/weather` e `http://wiremock:8080/geo/1.0/direct`
+
+#### Scenario: Chave ausente com URL customizada
+- **WHEN** a chave está vazia e a URL base é customizada
+- **THEN** a inicialização falha com a mesma mensagem de chave obrigatória
