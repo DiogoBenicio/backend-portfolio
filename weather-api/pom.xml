@@ -26,7 +26,7 @@
         <jackson-bom.version>2.21.9</jackson-bom.version>
         <postgresql.version>42.7.15</postgresql.version>
         <!-- Testcontainers vem do BOM do Boot 3.5; pact-jvm fixado (provider JUnit 5 sem broker) -->
-        <pact.version>4.6.17</pact.version>
+        <pact.version>4.7.7</pact.version>
     </properties>
 
     <dependencies>
