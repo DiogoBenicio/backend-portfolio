@@ -93,3 +93,22 @@ variable "public_ip_display_name" {
   type        = string
   default     = "Portifólio"
 }
+
+# ── Backup lógico do Postgres (object_storage.tf) ──
+variable "backup_bucket_name" {
+  description = "Nome do bucket privado com os dumps do Postgres."
+  type        = string
+  default     = "portfolio-pg-backups"
+}
+
+variable "backup_daily_retention_days" {
+  description = "Dias de retenção do prefixo daily/ (7 diários)."
+  type        = number
+  default     = 7
+}
+
+variable "backup_weekly_retention_days" {
+  description = "Dias de retenção do prefixo weekly/ (4 semanais)."
+  type        = number
+  default     = 28
+}

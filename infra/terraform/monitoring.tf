@@ -55,3 +55,19 @@ resource "oci_monitoring_alarm" "vm_absent" {
   is_enabled            = true
   body                  = "A VM do portfólio parou de enviar métricas por mais de 5 minutos. Verifique se está no ar."
 }
+
+# Backup do Postgres ausente: nenhum PutObject no bucket de backups por 26 h (backup diário às 04:30 UTC).
+# Cobre VM fora do ar, timer parado e rclone quebrado sem nenhuma ferramenta na VM.
+# ATENÇÃO: PT26H e a MQL ainda não foram validadas na API (spike 3.1 da change add-postgres-backup-restore).
+resource "oci_monitoring_alarm" "pg_backup_absent" {
+  compartment_id        = var.compartment_id
+  metric_compartment_id = var.compartment_id
+  display_name          = "portfolio-backup-postgres-ausente"
+  namespace             = "oci_objectstorage"
+  query                 = "PutRequests[1h]{resourceDisplayName = \"${var.backup_bucket_name}\"}.absent()"
+  severity              = "CRITICAL"
+  pending_duration      = "PT26H"
+  destinations          = [oci_ons_notification_topic.alerts.id]
+  is_enabled            = true
+  body                  = "Nenhum backup do Postgres chegou ao bucket ${var.backup_bucket_name} nas últimas 26 horas. Veja: systemctl status portfolio-pg-backup.timer na VM."
+}

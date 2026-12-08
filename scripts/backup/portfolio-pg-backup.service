@@ -1,0 +1,16 @@
+[Unit]
+Description=Backup logico diario do Postgres do portfolio (pg_dump -> OCI Object Storage)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+OnFailure=portfolio-pg-backup-failed.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/portfolio-backup.env
+ExecStart=/portfolio/scripts/backup/pg-backup.sh
+Nice=19
+IOSchedulingClass=idle
+# VM de 1 GB: limita o que o processo do host pode consumir.
+MemoryMax=150M
+TimeoutStartSec=30min

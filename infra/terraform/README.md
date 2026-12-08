@@ -34,6 +34,10 @@ Recursos adicionais (change `oci-free-tier-guardrails`) para manter o custo em U
 | `backup.tf` | política `portfolio-boot-weekly` + assignment no boot volume | Backup incremental semanal (domingo 03:00 UTC), retenção de 27 dias | Máximo de 4 cópias; o free tier inclui 5 backups de volume. As políticas padrão (Bronze/Silver) retêm mais e cobrariam |
 | `monitoring.tf` | tópico `portfolio-alerts`, assinatura de e-mail e 3 alarmes | Alarmes de CPU > 90% e memória > 90% por 15 min, e VM sem métricas por 5 min | Monitoring e Notifications (e-mail) têm cota gratuita bem acima deste uso |
 | `public_ip.tf` | IP público reservado (import) | Declara o IP da VM como `RESERVED`, que sobrevive à troca/recriação da VM; tem `prevent_destroy` | IP reservado em uso por uma instância é gratuito |
+| `object_storage.tf` | bucket `portfolio-pg-backups` (privado, `prevent_destroy`), lifecycle (`daily/` 7 dias, `weekly/` 28 dias), dynamic group `portfolio-vm`, policy da VM e policy de serviço do lifecycle | Backup lógico diário do Postgres (change `add-postgres-backup-restore`; runbook em `docs/runbooks/restore-postgres.md`) | Dumps pequenos, bem abaixo dos 20 GB do free tier. A VM acessa por instance principal com permissão de criar/ler/listar, sem delete: **nenhum segredo** (sem chave S3, sem chave de API) |
+| `monitoring.tf` (alarme extra) | `portfolio-backup-postgres-ausente` | E-mail se nenhum PutObject chegar ao bucket em 26 h | Mesma cota gratuita de Monitoring |
+
+Dynamic group e policies são recursos da tenancy: revise o `plan` (esperado: só adições) e aplique só com decisão do dono. Variáveis opcionais com default: `backup_bucket_name`, `backup_daily_retention_days`, `backup_weekly_retention_days`.
 
 ### Variáveis novas
 

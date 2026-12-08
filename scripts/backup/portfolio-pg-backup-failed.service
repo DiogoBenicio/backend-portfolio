@@ -1,0 +1,6 @@
+[Unit]
+Description=Aviso de falha do backup do Postgres (registra no journal)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger -p user.err -t portfolio-pg-backup "FALHA no backup diario do Postgres; veja: journalctl -u portfolio-pg-backup.service"
