@@ -10,7 +10,7 @@ COPY src ./src
 RUN MAVEN_OPTS="-Xmx256m -XX:+UseSerialGC" mvn clean package -B -q -DskipTests
 
 # ─── Stage 2: Runtime ─────────────────────────────────────
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates curl && update-ca-certificates
