@@ -55,7 +55,7 @@
     "@typescript-eslint/eslint-plugin": "^8.59.4",
     "@typescript-eslint/parser": "^8.59.4",
     "axios-mock-adapter": "^2.1.0",
-    "eslint": "^8.57.1",
+    "eslint": "^10.16.0",
     "jest": "^30.3.0",
     "ts-jest": "^29.4.6",
     "ts-node-dev": "^2.0.0",
