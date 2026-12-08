@@ -19,10 +19,10 @@ RUN npm run build
 RUN test -d out && ! grep -rEq 'appid=[0-9a-f]{32}' out/ || { echo 'ERRO: out/ ausente ou appid OpenWeather encontrado em out/' >&2; exit 1; }
 
 # ─── Stage 2: nginx servindo arquivos estáticos ───────────────
-FROM nginx:1.27-alpine
+FROM nginx:1.29-alpine
 
 # envsubst (pacote gettext) — usado pelo entrypoint para renderizar ${DOMAIN}
-RUN apk add --no-cache gettext
+RUN apk upgrade --no-cache && apk add --no-cache gettext
 
 RUN rm /etc/nginx/conf.d/default.conf
 

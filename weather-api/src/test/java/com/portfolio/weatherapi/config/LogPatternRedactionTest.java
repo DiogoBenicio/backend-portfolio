@@ -34,8 +34,8 @@ class LogPatternRedactionTest {
         layout = new PatternLayout();
         layout.setContext(context);
         layout.setPattern(consolePattern());
-        layout.getInstanceConverterMap().put("clr", ColorConverter.class.getName());
-        layout.getInstanceConverterMap().put("wEx", ExtendedWhitespaceThrowableProxyConverter.class.getName());
+        layout.getInstanceConverterMap().put("clr", ColorConverter::new);
+        layout.getInstanceConverterMap().put("wEx", ExtendedWhitespaceThrowableProxyConverter::new);
         layout.start();
     }
 

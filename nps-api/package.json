@@ -20,7 +20,7 @@
     "@fastify/swagger": "^9.7.0",
     "@fastify/swagger-ui": "^5.2.5",
     "@prisma/client": "^5.20.0",
-    "fastify": "^5.5.0"
+    "fastify": "^5.12.8"
   },
   "devDependencies": {
     "@types/node": "^20.16.10",
@@ -32,5 +32,9 @@
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.6.2",
     "vitest": "^2.1.9"
+  },
+  "overrides": {
+    "@fastify/static": "^10.1.1",
+    "fast-uri": "^3.1.7"
   }
 }

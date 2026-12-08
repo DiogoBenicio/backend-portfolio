@@ -66,6 +66,7 @@ class GlobalExceptionHandlerLogRedactionTest {
             @Override public HttpMethod getMethod() { return HttpMethod.GET; }
             @Override public URI getURI() { return URI.create(PROVIDER_URL); }
             @Override public HttpHeaders getHeaders() { return new HttpHeaders(); }
+            @Override public java.util.Map<String, Object> getAttributes() { return new java.util.HashMap<>(); }
         };
         // Message carries the full provider URL, as when a client/proxy/decoder embeds it.
         return new WebClientResponseException(

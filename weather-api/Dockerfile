@@ -13,7 +13,7 @@ RUN MAVEN_OPTS="-Xmx256m -XX:+UseSerialGC" mvn clean package -B -q -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates curl && update-ca-certificates
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates curl && update-ca-certificates
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser

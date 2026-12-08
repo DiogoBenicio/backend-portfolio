@@ -21,15 +21,32 @@
     "testMatch": [
       "**/__tests__/**/*.test.ts"
     ],
-    "verbose": true
+    "verbose": true,
+    "transform": {
+      "^.+\\.[tj]s$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "allowJs": true,
+            "module": "commonjs",
+            "target": "ES2022",
+            "esModuleInterop": true,
+            "skipLibCheck": true
+          }
+        }
+      ]
+    },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!cookie/)"
+    ]
   },
   "dependencies": {
-    "@fastify/cookie": "^9.4.0",
-    "@fastify/cors": "^8.0.0",
-    "@fastify/rate-limit": "^9.1.0",
-    "axios": "^1.7.7",
+    "@fastify/cookie": "~11.0.2",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/rate-limit": "^10.3.0",
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
-    "fastify": "^4.28.2",
+    "fastify": "^5.12.8",
     "jose": "^5.10.0"
   },
   "devDependencies": {

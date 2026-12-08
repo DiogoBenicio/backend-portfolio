@@ -1,3 +1,5 @@
+import { trustFirstPrivateHop } from "./config/trustProxy";
+import type { IncomingMessage } from "http";
 import fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
@@ -28,9 +30,9 @@ export const defaultAuthConfig = (): AuthConfig => ({
 export async function buildServer(options: BuildServerOptions = {}) {
   const server = fastify({
     logger: false, // log próprio via utils/logger
-    trustProxy: 1, // confiar apenas no primeiro hop (Nginx)
+    trustProxy: trustFirstPrivateHop, // só o primeiro hop (Nginx), em rede privada
     ignoreTrailingSlash: true,
-    rewriteUrl: (req) => normalizeUrl(req.url ?? "/"),
+    rewriteUrl: (req: IncomingMessage) => normalizeUrl(req.url ?? "/"),
   });
 
   // ── Plugins ────────────────────────────────────────────────
