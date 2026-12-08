@@ -41,7 +41,7 @@
     ]
   },
   "dependencies": {
-    "@fastify/cookie": "~11.0.2",
+    "@fastify/cookie": "~11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^10.3.0",
     "axios": "^1.22.0",
@@ -52,12 +52,12 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^20.16.10",
-    "@typescript-eslint/eslint-plugin": "^8.59.4",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.59.4",
     "axios-mock-adapter": "^2.1.0",
     "eslint": "^8.57.1",
-    "jest": "^30.3.0",
-    "ts-jest": "^29.4.6",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.6.2"
   }
