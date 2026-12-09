@@ -1,4 +1,7 @@
-# Atualizações semanais; minor e patch agrupados num PR por entrada, major em PR próprio.
+# Atualizações semanais; minor e patch agrupados num PR por entrada.
+# Major é ignorado: o runtime fica em Node 20 e Java 21 e saltos de versão principal (Spring Boot 4,
+# TypeScript 7, jose 6 ESM-only, imagens Node 26/Java 25+) entram por change do OpenSpec, não por PR
+# automático. Alertas de segurança do Dependabot continuam valendo para qualquer versão.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,6 +12,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -20,6 +26,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -31,6 +40,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -42,6 +54,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -53,6 +68,12 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # A tag da imagem maven embute o JDK (3.10.0-eclipse-temurin-27 parece minor e troca o Java);
+      # atualizar à mão junto com o eclipse-temurin do runtime.
+      - dependency-name: "maven"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -64,6 +85,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -75,6 +99,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -86,6 +113,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -97,6 +127,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -108,6 +141,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -119,6 +155,9 @@ updates:
       time: "08:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
