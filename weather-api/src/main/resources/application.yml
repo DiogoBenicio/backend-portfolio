@@ -21,6 +21,13 @@ spring:
     ansi:
       enabled: always
 
+  # Jackson 3 passou a rejeitar primitivo ausente/nulo (o Jackson 2 usava 0). Vale para o JsonMapper do Boot:
+  # os codecs do WebClient (builder autoconfigurado, ver WebClientConfig) e o MVC. Não vale para um
+  # WebClient.builder() criado à mão, que usa o JsonMapper padrão do Framework.
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+
 server:
   port: ${SERVER_PORT:8080}
 

@@ -60,7 +60,7 @@ class OpenWeatherClientAdapterTimeoutTest {
     @DisplayName("campo de vento: a cidade que não responde é descartada e as demais voltam (parcial)")
     void shouldDropSlowCityInWindField() {
         String ok = "{\"name\":\"Rapida\",\"coord\":{\"lat\":1.0,\"lon\":2.0},"
-                + "\"wind\":{\"speed\":5.0,\"deg\":90}}";
+                + "\"wind\":{\"speed\":5.0,\"deg\":90},\"dt\":1700000000}";
         WebClient.Builder builder = WebClient.builder().exchangeFunction(req ->
                 req.url().getQuery().contains("q=Lenta") ? Mono.never() : Mono.just(json(ok)));
         OpenWeatherClientAdapter adapter = adapter(builder);

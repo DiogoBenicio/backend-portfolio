@@ -2,10 +2,3 @@
 #   # motivo: <justificativa> | revisar até: AAAA-MM-DD
 #   CVE-XXXX-NNNN
 # O CI (scripts/ci/check-trivyignore.sh) falha sem motivo/data ou com data vencida.
-
-# motivo: weather-api no Spring Framework 6.2.19 (último da linha 6.x); correção só no Spring 7 / Boot 4, migração em change própria | revisar até: 2027-01-31
-CVE-2026-47884
-# motivo: weather-api no Spring Framework 6.2.19 (último da linha 6.x); correção só no Spring 7 / Boot 4, migração em change própria | revisar até: 2027-01-31
-CVE-2026-47890
-# motivo: weather-api no Spring Framework 6.2.19 (último da linha 6.x); correção só no Spring 7 / Boot 4, migração em change própria | revisar até: 2027-01-31
-CVE-2026-47892
