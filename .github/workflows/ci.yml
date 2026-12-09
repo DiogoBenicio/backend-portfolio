@@ -395,6 +395,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # O build Java na VM (1/8 OCPU) passa de 30 min; 40 cortou o deploy da v1.4.0 no meio (2026-12-09).
+    # O frontend é compilado no runner desde a v1.4.2 (antes somava mais 30 min na VM).
     timeout-minutes: 75
     # Use secrets do ENVIRONMENT (não do repositório) com "Deployment branches: main".
     environment:
@@ -443,6 +444,51 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
+      # O frontend é compilado aqui, não na VM: lá o `next build` passava de 30 min (2026-12-09).
+      # O mesmo checkout serve ao smoke E2E mais abaixo.
+      - name: Checkout
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Node
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      # Mesmos NEXT_PUBLIC_* dos ARGs padrão do nginx/Dockerfile. O Dockerfile repete a checagem
+      # de vazamento da chave OpenWeather sobre o que receber.
+      - name: Build do frontend
+        if: steps.check.outputs.enabled == 'true'
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_WEATHER_API_URL: /api/weather
+          NEXT_PUBLIC_NPS_API_URL: /api/nps
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npm run build
+          test -f out/index.html
+          tar -C out -czf "$RUNNER_TEMP/frontend-dist.tgz" .
+          ls -lh "$RUNNER_TEMP/frontend-dist.tgz"
+
+      - name: Enviar frontend para a VM
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          SSH_HOST: ${{ secrets.OCI_SSH_HOST }}
+          SSH_USER: ${{ secrets.OCI_SSH_USER }}
+        run: |
+          scp -i ~/.ssh/deploy_key \
+              -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              -o ConnectTimeout=20 \
+              "$RUNNER_TEMP/frontend-dist.tgz" "$SSH_USER@$SSH_HOST:/tmp/frontend-dist-$GITHUB_SHA.tgz"
+
       - name: Atualizar código e reconstruir serviços alterados
         if: steps.check.outputs.enabled == 'true'
         env:
@@ -458,6 +504,12 @@ jobs:
           set -euo pipefail
           target="$1"
           cd /portfolio
+
+          # Frontend compilado pelo CI (passo "Build do frontend") para este commit exato.
+          dist="/tmp/frontend-dist-$target.tgz"
+          trap 'rm -f "$dist"' EXIT
+          [ -s "$dist" ] || { echo "::error::$dist não chegou à VM"; exit 1; }
+
           marker=.deployed-sha   # último commit implantado COM SUCESSO (fora do git)
 
           # Pré-condições: checkout limpo na main. Falha fechada com mensagem clara.
@@ -486,12 +538,16 @@ jobs:
 
           # sudo descarta variáveis exportadas: passa NGINX_CONF explicitamente nos dois caminhos.
           if docker info >/dev/null 2>&1 </dev/null; then SUDO=(); else SUDO=(sudo -n); fi
-          dc() { "${SUDO[@]}" env NGINX_CONF=nginx.prod.conf COMPOSE_PARALLEL_LIMIT=1 \
+          dc() { "${SUDO[@]}" env NGINX_CONF=nginx.prod.conf FRONTEND_SOURCE=prebuilt COMPOSE_PARALLEL_LIMIT=1 \
                    docker compose --profile prod "$@" </dev/null; }
 
           # Fase 1, só build (um serviço por vez; a VM não comporta builds em paralelo). Os containers
           # antigos seguem no ar: se o job for cancelado aqui, nada é derrubado (2026-12-09: o
           # `up --build` cancelado deixou o gateway criado e parado por 13 h).
+          if [[ " $services " == *" nginx "* ]]; then
+            rm -rf .frontend-dist && mkdir .frontend-dist
+            tar -xzf "$dist" -C .frontend-dist
+          fi
           for svc in $services; do
             echo "::group::build $svc"
             dc build "$svc"
@@ -533,19 +589,8 @@ jobs:
           done
 
       # Smoke E2E somente leitura (só GET/HEAD/OPTIONS; o teste falha se algo tentar escrever).
-      # Roda no runner, não na VM. Mesma condição do deploy: sem configuração, é pulado.
-      - name: Smoke E2E (checkout)
-        if: steps.check.outputs.enabled == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Smoke E2E (Node)
-        if: steps.check.outputs.enabled == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: e2e/package-lock.json
-
+      # Roda no runner, não na VM, com o checkout e o Node do início do job.
+      # Mesma condição do deploy: sem configuração, é pulado.
       - name: Smoke E2E (dependências)
         if: steps.check.outputs.enabled == 'true'
         working-directory: e2e

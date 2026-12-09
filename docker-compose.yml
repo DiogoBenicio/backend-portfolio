@@ -142,6 +142,8 @@ services:
       dockerfile: nginx/Dockerfile
       args:
         NGINX_CONF: ${NGINX_CONF:-nginx.dev.conf}
+        # prebuilt = usa .frontend-dist/ compilado pelo CI (deploy); padrão compila aqui.
+        FRONTEND_SOURCE: ${FRONTEND_SOURCE:-build}
     container_name: portfolio-nginx
     restart: unless-stopped
     ports:

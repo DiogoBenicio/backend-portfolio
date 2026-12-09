@@ -1,6 +1,12 @@
-# ─── Stage 1: Build Next.js estático ─────────────────────────
-# ─── Stage 1: Build Next.js estático ─────────────────────────
-FROM node:20-alpine AS frontend-builder
+# De onde vem o frontend estático:
+#   build    (padrão, uso local) compila o Next.js aqui dentro;
+#   prebuilt (deploy na OCI) copia .frontend-dist/, compilado pelo CI. A VM tem 1/8 de OCPU e
+#            o build do Next.js lá passava de 30 min (2026-12-09).
+# O BuildKit só executa o estágio escolhido.
+ARG FRONTEND_SOURCE=build
+
+# ─── Stage 1a: Build Next.js estático ────────────────────────
+FROM node:20-alpine AS frontend-build
 WORKDIR /app
 
 ARG NEXT_PUBLIC_WEATHER_API_URL=/api/weather
@@ -15,8 +21,11 @@ RUN npm install --prefer-offline || npm install
 COPY frontend/ .
 RUN npm run build
 
-# Falha o build se alguma chave OpenWeather (appid=32 hex) vazar para o bundle
-RUN test -d out && ! grep -rEq 'appid=[0-9a-f]{32}' out/ || { echo 'ERRO: out/ ausente ou appid OpenWeather encontrado em out/' >&2; exit 1; }
+# ─── Stage 1b: frontend já compilado pelo CI ─────────────────
+FROM scratch AS frontend-prebuilt
+COPY .frontend-dist/ /app/out/
+
+FROM frontend-${FRONTEND_SOURCE} AS frontend
 
 # ─── Stage 2: nginx servindo arquivos estáticos ───────────────
 FROM nginx:1.29-alpine
@@ -35,7 +44,12 @@ ARG NGINX_CONF=nginx.dev.conf
 RUN rm -f /etc/nginx/nginx.conf && \
     ln -s /etc/nginx/${NGINX_CONF} /etc/nginx/nginx.conf.template
 
-COPY --from=frontend-builder /app/out /var/www/frontend
+COPY --from=frontend /app/out /var/www/frontend
+
+# Vale para as duas origens: falha se o export estiver vazio ou se alguma chave
+# OpenWeather (appid=32 hex) vazar para o bundle.
+RUN test -f /var/www/frontend/index.html && ! grep -rEq 'appid=[0-9a-f]{32}' /var/www/frontend/ \
+    || { echo 'ERRO: frontend ausente ou appid OpenWeather encontrado no bundle' >&2; exit 1; }
 
 EXPOSE 80 443
 
