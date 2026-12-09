@@ -4,6 +4,7 @@ import com.portfolio.weatherapi.domain.model.Weather;
 import com.portfolio.weatherapi.domain.port.out.WeatherDataRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -86,14 +87,14 @@ public class PostgresWeatherAdapter implements WeatherDataRepository {
 
     @Override
     public Page<Weather> findByCity(String city, Instant from, Instant to, Pageable pageable) {
-        return repository.findByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThan(city, from, to, pageable)
+        return repository.findHistory(city, from, to, pageable)
                 .map(this::toModel);
     }
 
     @Override
     public List<Weather> findSensorData(String city, Instant from, Instant to) {
         List<Weather> result = repository
-                .findTop500ByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThanOrderByTimestampAsc(city, from, to)
+                .findSensorSeries(city, from, to, Limit.of(500))
                 .stream()
                 .map(this::toModel)
                 .toList();

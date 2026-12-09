@@ -125,8 +125,8 @@ class PostgresWeatherAdapterTest {
                     .timestamp(ts)
                     .build();
 
-            when(repository.findTop500ByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThanOrderByTimestampAsc(
-                    anyString(), any(), any())).thenReturn(List.of(entity));
+            when(repository.findSensorSeries(
+                    anyString(), any(), any(), any())).thenReturn(List.of(entity));
 
             List<Weather> result = adapter.findSensorData("Uberlândia",
                     Instant.parse("2025-03-01T00:00:00Z"), Instant.parse("2025-03-31T23:59:59Z"));
@@ -141,8 +141,8 @@ class PostgresWeatherAdapterTest {
         @Test
         @DisplayName("deve retornar lista vazia quando não há dados")
         void shouldReturnEmptyWhenNoData() {
-            when(repository.findTop500ByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThanOrderByTimestampAsc(
-                    anyString(), any(), any())).thenReturn(List.of());
+            when(repository.findSensorSeries(
+                    anyString(), any(), any(), any())).thenReturn(List.of());
 
             List<Weather> result = adapter.findSensorData("Fortaleza",
                     Instant.parse("2025-03-01T00:00:00Z"), Instant.parse("2025-03-31T23:59:59Z"));
@@ -205,7 +205,7 @@ class PostgresWeatherAdapterTest {
         @SuppressWarnings("null")
         @DisplayName("deve retornar página vazia quando não há dados")
         void shouldReturnEmptyPage() {
-            when(repository.findByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThan(anyString(), any(), any(), any()))
+            when(repository.findHistory(anyString(), any(), any(), any()))
                     .thenReturn(new PageImpl<>(List.<WeatherEntity>of()));
 
             var result = adapter.findByCity("Manaus",

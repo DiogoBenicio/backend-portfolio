@@ -1,5 +1,6 @@
 package com.portfolio.weatherapi.adapter.out.postgres;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,11 +14,33 @@ import java.util.List;
 
 public interface WeatherJpaRepository extends JpaRepository<WeatherEntity, String> {
 
-    Page<WeatherEntity> findByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThan(
-            String city, Instant from, Instant to, Pageable pageable);
+    @Query(value = """
+            SELECT w FROM WeatherEntity w
+            WHERE lower(w.city) = lower(:city)
+              AND w.timestamp >= :from AND w.timestamp < :to
+            """,
+            countQuery = """
+            SELECT count(w) FROM WeatherEntity w
+            WHERE lower(w.city) = lower(:city)
+              AND w.timestamp >= :from AND w.timestamp < :to
+            """)
+    Page<WeatherEntity> findHistory(
+            @Param("city") String city,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            Pageable pageable);
 
-    List<WeatherEntity> findTop500ByCityIgnoreCaseAndTimestampGreaterThanEqualAndTimestampLessThanOrderByTimestampAsc(
-            String city, Instant from, Instant to);
+    @Query("""
+            SELECT w FROM WeatherEntity w
+            WHERE lower(w.city) = lower(:city)
+              AND w.timestamp >= :from AND w.timestamp < :to
+            ORDER BY w.timestamp ASC
+            """)
+    List<WeatherEntity> findSensorSeries(
+            @Param("city") String city,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            Limit limit);
 
     @Query(value = """
             SELECT DISTINCT TO_CHAR(timestamp AT TIME ZONE 'UTC', 'YYYY-MM-DD')
