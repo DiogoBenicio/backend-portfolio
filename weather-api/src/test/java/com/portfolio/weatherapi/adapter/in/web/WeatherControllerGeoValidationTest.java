@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -33,19 +33,19 @@ class WeatherControllerGeoValidationTest {
 
     @Autowired private MockMvc mvc;
 
-    @MockBean private GetCurrentWeatherUseCase getCurrentWeather;
-    @MockBean private GetForecastUseCase getForecast;
-    @MockBean private GetWeatherHistoryUseCase getWeatherHistory;
-    @MockBean private RefreshWeatherUseCase refreshWeather;
-    @MockBean private GetWeatherSensorsUseCase getWeatherSensors;
-    @MockBean private GetWeatherCalendarUseCase getWeatherCalendar;
-    @MockBean private PopulateWeatherUseCase populateWeather;
-    @MockBean private GetWindFieldUseCase getWindField;
-    @MockBean private GetDistinctCitiesUseCase getDistinctCities;
-    @MockBean private GetCurrentWeatherByCoordsUseCase getCurrentWeatherByCoords;
-    @MockBean private GeocodeCityUseCase geocodeCity;
-    @MockBean private ReverseGeocodeUseCase reverseGeocode;
-    @MockBean private WeatherMapper mapper;
+    @MockitoBean private GetCurrentWeatherUseCase getCurrentWeather;
+    @MockitoBean private GetForecastUseCase getForecast;
+    @MockitoBean private GetWeatherHistoryUseCase getWeatherHistory;
+    @MockitoBean private RefreshWeatherUseCase refreshWeather;
+    @MockitoBean private GetWeatherSensorsUseCase getWeatherSensors;
+    @MockitoBean private GetWeatherCalendarUseCase getWeatherCalendar;
+    @MockitoBean private PopulateWeatherUseCase populateWeather;
+    @MockitoBean private GetWindFieldUseCase getWindField;
+    @MockitoBean private GetDistinctCitiesUseCase getDistinctCities;
+    @MockitoBean private GetCurrentWeatherByCoordsUseCase getCurrentWeatherByCoords;
+    @MockitoBean private GeocodeCityUseCase geocodeCity;
+    @MockitoBean private ReverseGeocodeUseCase reverseGeocode;
+    @MockitoBean private WeatherMapper mapper;
 
     private static Weather weather() {
         return new Weather("São Paulo", "BR", -23.55, -46.63,

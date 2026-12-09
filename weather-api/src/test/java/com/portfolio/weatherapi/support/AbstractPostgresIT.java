@@ -12,6 +12,7 @@ import java.time.Duration;
 public abstract class AbstractPostgresIT {
 
     @ServiceConnection
+    @SuppressWarnings("resource") // singleton compartilhado entre ITs; o Ryuk encerra o container
     protected static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:15-alpine")
                     .withStartupTimeout(Duration.ofSeconds(120));

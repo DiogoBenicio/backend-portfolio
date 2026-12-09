@@ -43,7 +43,7 @@ class GlobalExceptionHandlerLogRedactionTest {
     void attachAppender() {
         logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
         previousLevel = logger.getLevel();
-        logger.setLevel(Level.ALL);
+        logger.setLevel(Level.TRACE);
         appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);

@@ -29,6 +29,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
+import org.springframework.lang.NonNull;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -87,8 +88,8 @@ class WeatherApiPactVerificationIT extends AbstractPostgresIT {
         FilterRegistrationBean<OncePerRequestFilter> gatewayRewriteFilter() {
             OncePerRequestFilter filter = new OncePerRequestFilter() {
                 @Override
-                protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                                FilterChain chain) throws ServletException, IOException {
+                protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
+                                                @NonNull FilterChain chain) throws ServletException, IOException {
                     String uri = request.getRequestURI();
                     if (!uri.startsWith("/api/weather/")) {
                         chain.doFilter(request, response);
