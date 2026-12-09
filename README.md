@@ -6,7 +6,7 @@
 
 Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetura hexagonal, SOA, segurança em camadas e infraestrutura containerizada. Deploy em produção na Oracle Cloud (OCI) com HTTPS via Let's Encrypt.
 
-[![Version](https://img.shields.io/badge/version-v1.3.1-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.3.1)
+[![Version](https://img.shields.io/badge/version-v1.4.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.4.0)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 [![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
 
@@ -305,7 +305,9 @@ make dev
 
 ## Changelog
 
-### v1.3.1 — 2026-12-08
+### v1.4.0 — 2026-12-08
+- **weather-api no Spring Boot 4 / Spring Framework 7:** as 3 CVEs críticas do Spring saíram do `.trivyignore` e a imagem passa no Trivy sem CRITICAL/HIGH; clientes HTTP usam a configuração Jackson do Boot (tolerante a campos ausentes dos provedores)
+- **Backup diário do Postgres ativo** no Object Storage da OCI, com alarme de backup ausente, restauração testada com o dump real e suíte de testes dos scripts no CI
 - weather-api: índice funcional de cidade (`lower(city), timestamp`) criado de verdade na subida; histórico, sensores e calendário passam a comparar a cidade com a mesma expressão e usam o índice; boot sem erro de DDL
 - Deploy automático pelo GitHub Actions ativo, com chave dedicada e restrita e smokes HTTP e E2E após cada publicação
 - Dependabot limitado a minor e patch; testes da nps-api compatíveis com o Node 20 do CI

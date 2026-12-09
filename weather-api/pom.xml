@@ -13,7 +13,7 @@
 
     <groupId>com.portfolio</groupId>
     <artifactId>weather-api</artifactId>
-    <version>1.3.1</version>
+    <version>1.4.0</version>
     <name>weather-api</name>
     <description>Weather API — Hexagonal Architecture | Spring Boot 4 + PostgreSQL</description>
 
