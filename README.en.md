@@ -6,7 +6,7 @@ English | [Português](README.md)
 
 Technical portfolio with 5 interconnected microservices showcasing hexagonal architecture, SOA, layered security and containerized infrastructure. Running in production on Oracle Cloud (OCI) with HTTPS via Let's Encrypt.
 
-[![Version](https://img.shields.io/badge/version-v1.3.0-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.3.0)
+[![Version](https://img.shields.io/badge/version-v1.3.1-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.3.1)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 [![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
 
@@ -304,6 +304,11 @@ make dev
 ---
 
 ## Changelog
+
+### v1.3.1 — 2026-12-08
+- weather-api: the functional city index (`lower(city), timestamp`) is actually created at startup; history, sensors and calendar now compare the city with the same expression and use the index; startup without DDL errors
+- Automated deploy through GitHub Actions is live, with a dedicated restricted key and HTTP and E2E smokes after each release
+- Dependabot limited to minor and patch; nps-api tests compatible with the CI's Node 20
 
 ### v1.3.0 — 2026-12-08
 - **Authenticated admin area:** JWT (HS256) login in the gateway, refresh token in an HttpOnly cookie with rotation and reuse detection; destructive actions moved from the public pages to `/admin`
