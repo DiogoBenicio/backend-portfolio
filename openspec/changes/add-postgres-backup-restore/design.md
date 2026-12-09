@@ -56,6 +56,12 @@ Nenhum container permanente novo. Total dos limites permanentes: **900 MB** (pos
 
 ## Open Questions
 
-- A métrica e a janela de 26 h do alarme de ausência funcionam no OCI Monitoring (o intervalo e a duração máxima de pending)? Se não, fallback: heartbeat por métrica customizada ou verificação no teste mensal.
-- O instance principal exige policy extra de `read buckets`/namespace para o rclone listar? Confirmar no spike.
+- ~~A métrica e a janela de 26 h do alarme de ausência funcionam no OCI Monitoring?~~ Resolvida no spike: a métrica funciona e a janela ficou em 24 h (ver "Resultado do spike").
+- ~~O instance principal exige policy extra?~~ Resolvida no spike: não exige.
 - Qual o prazo aceitável do RPO: 24 h basta? Se não, o passo seguinte é WAL archiving, fora desta change.
+
+## Resultado do spike (3.1, 2026-12-08)
+
+- **Instance principal:** com o dynamic group e a policy deste change, o rclone v1.76.0 na VM lista, envia e lê objetos do bucket. `deletefile` é **negado**, como a policy mínima pretende. Não foi preciso policy extra de namespace ou `read buckets`.
+- **Alarme:** a OCI rejeita `pending_duration = PT26H` (400, faixa aceita de PT1M a PT24H). A MQL `PutRequests[1h]{resourceDisplayName = ...}.absent()` foi aceita. O alarme ficou com `PT24H`. Com o timer sem atraso aleatório, o intervalo sem PUT entre dois backups normais é de ~23 h, então o alarme dispara quando um backup diário falta, ~25 h depois do último. **Limitação:** a folga é de ~1 h. Se a VM estiver desligada às 04:30 e o `Persistent=true` rodar o backup atrasado depois das 05:00, a ausência pode passar de 24 h e gerar um alarme falso, mesmo com o backup chegando. É aceitável: o e-mail, nesse caso, também sinaliza que a VM ficou fora do ar. A spec foi ajustada para "mais de 24 horas".
+- **RPO:** 24 h segue aceito. WAL archiving continua fora de escopo.

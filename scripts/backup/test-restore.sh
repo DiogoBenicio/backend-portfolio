@@ -14,14 +14,15 @@
 # (~/.config/rclone/rclone.conf do operador com provider user_principal_auth, ou RCLONE_CONFIG_*).
 # Instance principal só funciona dentro da VM; fora dela use a chave de API do operador.
 #
-# Variáveis: RCLONE_BIN (rclone), TOLERANCE_PCT (5), PG_IMAGE (postgres:15-alpine), FORCE (0)
+# Variáveis: RCLONE_BIN (rclone), TOLERANCE_PCT (5), PG_IMAGE (postgres:15-alpine), FORCE (0),
+#            CONTAINER_NAME (padrão pgrestore-test-$$; usado só pelos testes)
 set -euo pipefail
 
 RCLONE_BIN="${RCLONE_BIN:-rclone}"
 PG_IMAGE="${PG_IMAGE:-postgres:15-alpine}"
 TOLERANCE_PCT="${TOLERANCE_PCT:-5}"
 MIN_AVAILABLE_MB=300
-CONTAINER="pgrestore-test-$$"
+CONTAINER="${CONTAINER_NAME:-pgrestore-test-$$}"
 PG_USER=nps_user
 SRC_DIR=""
 TMP=""
@@ -53,7 +54,9 @@ chmod 700 "$TMP"
 
 if [[ -z "$SRC_DIR" ]]; then
   : "${BACKUP_REMOTE_BASE:?defina BACKUP_REMOTE_BASE ou use --dir}"
-  latest="$("$RCLONE_BIN" lsf --dirs-only "${BACKUP_REMOTE_BASE}/daily/" | sort | tail -n1 | tr -d '/')"
+  listing="$("$RCLONE_BIN" lsf --dirs-only "${BACKUP_REMOTE_BASE}/daily/")" \
+    || fail download "não foi possível listar ${BACKUP_REMOTE_BASE}/daily/"
+  latest="$(printf '%s\n' "$listing" | sort | tail -n1 | tr -d '/')"
   [[ -n "$latest" ]] || fail download "nenhum backup em ${BACKUP_REMOTE_BASE}/daily/"
   log "dump mais recente: daily/$latest"
   "$RCLONE_BIN" copy "${BACKUP_REMOTE_BASE}/daily/${latest}" "$TMP/dump" || fail download "rclone copy falhou"
@@ -74,14 +77,15 @@ docker run -d --name "$CONTAINER" --memory 96m --network none \
 ready=0
 for _ in $(seq 1 60); do
   if docker exec "$CONTAINER" pg_isready -U "$PG_USER" -d nps_db -q 2>/dev/null \
-     && docker exec "$CONTAINER" psql -U "$PG_USER" -d nps_db -tAc 'SELECT 1' >/dev/null 2>&1; then
+     && docker exec "$CONTAINER" psql -h 127.0.0.1 -U "$PG_USER" -d nps_db -tAc 'SELECT 1' >/dev/null 2>&1; then
     ready=1; break
   fi
   sleep 1
 done
 (( ready )) || fail container "postgres temporário não ficou pronto"
 
-psql_db() { local db="$1"; shift; docker exec "$CONTAINER" psql -U "$PG_USER" -d "$db" -tAc "$@" | tr -d '[:space:]'; }
+# Remove só espaços nas pontas (preserva o espaço interno de timestamps).
+psql_db() { local db="$1"; shift; docker exec "$CONTAINER" psql -U "$PG_USER" -d "$db" -tAc "$@" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
 
 docker exec "$CONTAINER" psql -U "$PG_USER" -d nps_db -qc 'CREATE DATABASE weather_db' \
   || fail weather_db "criação do banco falhou"

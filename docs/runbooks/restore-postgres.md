@@ -22,7 +22,7 @@ ssh portfolio-oci
 cd /portfolio && git pull
 
 # 1. rclone: binário oficial, versão fixada, checksum conferido (use a versão e o SHA256 da página de releases)
-RCLONE_VERSION=<vX.Y.Z>
+RCLONE_VERSION=v1.76.0   # instalada em 2026-12-08; para atualizar, troque a versão e confira o hash
 curl -fsSLO "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}-linux-amd64.zip"
 curl -fsSLO "https://downloads.rclone.org/${RCLONE_VERSION}/SHA256SUMS"   # confira a assinatura/hash antes de instalar
 sha256sum -c --ignore-missing SHA256SUMS
@@ -72,7 +72,7 @@ Saída esperada: `OK: os dois bancos restauraram...` e código 0. Código != 0 i
 
 | Data | Dump | Contagens (nps / weather) | Última leitura | Resultado |
 |---|---|---|---|---|
-| (pendente: executar contra o dump real de produção) | | | | |
+| 2026-12-09 01:19 UTC | `daily/2026-12-09` (backup manual após a ativação), baixado do bucket | 21 / 1835 (manifesto 21 / 1835) | nps 2026-05-21 20:08 · weather 2026-12-08 23:00 UTC | OK, sem container residual |
 
 ## Restaurar em produção
 
@@ -115,4 +115,4 @@ Perda do volume inteiro / VM: restaure o boot volume (backup semanal) ou recrie 
 
 ## Alerta
 
-O alarme `portfolio-backup-postgres-ausente` (`monitoring.tf`) envia e-mail ao tópico `portfolio-alerts` se nenhum PutObject chegar ao bucket em 26 h. Ao receber: `systemctl status portfolio-pg-backup.timer`, `journalctl -u portfolio-pg-backup.service`, e se a VM está no ar. Falha do serviço também é registrada no journal pela unit `portfolio-pg-backup-failed.service`.
+O alarme `portfolio-backup-postgres-ausente` (`monitoring.tf`) envia e-mail ao tópico `portfolio-alerts` quando um backup diário falta: `PutRequests[1h]...absent()` com `pending_duration = PT24H`, o máximo que a OCI aceita. Como os PUTs caem sempre no balde das 04:00 UTC, a ausência entre dois backups normais dura ~23 h e o alarme dispara ~25 h depois do último backup. Se a VM esteve desligada às 04:30 e o backup rodou atrasado (depois das 05:00), o alarme pode disparar mesmo com o backup no bucket: confira `rclone lsl` e o journal antes de agir. Ao receber: `systemctl status portfolio-pg-backup.timer`, `journalctl -u portfolio-pg-backup.service`, e se a VM está no ar. Falha do serviço também é registrada no journal pela unit `portfolio-pg-backup-failed.service`.

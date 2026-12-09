@@ -34,8 +34,8 @@ O repositório SHALL ter o runbook `docs/runbooks/restore-postgres.md` e o scrip
 - **THEN** o script sai com código diferente de zero indicando o banco e a etapa que falhou
 
 ### Requirement: Alerta de backup ausente
-Um alarme em `infra/terraform/monitoring.tf` SHALL notificar o tópico `portfolio-alerts` por e-mail quando nenhum backup chegar ao bucket por mais de 26 horas.
+Um alarme em `infra/terraform/monitoring.tf` SHALL notificar o tópico `portfolio-alerts` por e-mail quando um backup diário não chegar ao bucket, isto é, quando o bucket ficar mais de 24 horas sem objeto novo (o limite de espera aceito pelo OCI Monitoring é 24 h).
 
 #### Scenario: Timer parado
-- **WHEN** nenhum objeto novo chega ao bucket por 26 horas
+- **WHEN** nenhum objeto novo chega ao bucket por mais de 24 horas
 - **THEN** o e-mail de alerta recebe a notificação do alarme

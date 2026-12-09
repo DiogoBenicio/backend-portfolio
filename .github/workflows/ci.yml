@@ -251,6 +251,15 @@ jobs:
       - name: Recusas de alvo remoto do loadtest/run.sh (sem Docker, sem k6)
         run: bash loadtest/test-run.sh
 
+  backup-scripts:
+    timeout-minutes: 10
+    name: backup (pg-backup e test-restore · Postgres descartável)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Suíte de shell (remoto rclone local, containers bkp-test-*)
+        run: bash scripts/backup/tests/run.sh
+
   e2e:
     timeout-minutes: 25
     name: e2e (Playwright · stack real + WireMock)

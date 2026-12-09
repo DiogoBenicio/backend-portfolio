@@ -19,6 +19,12 @@ Itens que ficaram de changes do OpenSpec já arquivadas e dependem do dono do re
 - [ ] carga: disparar o job `load-test` via `workflow_dispatch` (verde) e uma vez com threshold violado numa branch descartável (load 3.1, 3.2)
 - [ ] carga (opcional): `loadtest/run.sh smoke --target https://<domínio> --i-know-this-is-production` e anotar em `docs/performance.md` (load 5.1)
 
+## Backup do Postgres
+
+- [ ] Provocar o alarme `portfolio-backup-postgres-ausente`: logo depois de um backup, parar o timer (`sudo systemctl stop portfolio-pg-backup.timer`); o e-mail deve chegar na manhã seguinte, por volta de 05:00–06:00 UTC. Depois, reativar com `sudo systemctl start portfolio-pg-backup.timer` (backup 5.5)
+- [ ] Confirmar o job `backup-scripts` verde no primeiro run do GitHub Actions (backup 4.2)
+- [ ] Teste de restauração mensal (runbook `restore-postgres.md`), registrando na tabela
+
 ## Revisões do dono
 
 - [ ] Ler os post-mortems PM-001 e PM-002 (tom blameless, nenhum dado sensível) (postmortems 6.1)
