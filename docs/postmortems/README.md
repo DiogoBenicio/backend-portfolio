@@ -18,3 +18,4 @@ A estrutura e o índice são validados por `scripts/docs/check-postmortems.sh`.
 |---|---|---|---|---|
 | [PM-001](./PM-001-gateway-500-no-lugar-de-429.md) | Gateway devolvia 500 no lugar de 429 quando o rate limit estourava | 2026-05-29 a 2026-12-04 | gateway-api, frontend | 2 |
 | [PM-002](./PM-002-chave-openweather-exposta.md) | Chave da OpenWeather exposta no browser e nos logs da weather-api | 2026-05-21 a 2026-12-04 | frontend, nginx, weather-api | 2 |
+| [PM-003](./PM-003-apis-fora-apos-deploy-cancelado.md) | APIs fora do ar por 13 h depois do deploy da v1.4.0 cancelado no meio | 2026-12-08 a 2026-12-09 | gateway-api, weather-api | 3 |

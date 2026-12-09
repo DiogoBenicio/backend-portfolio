@@ -44,7 +44,9 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      JAVA_TOOL_OPTIONS: -Xms64m -Xmx128m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m
+      # preferIPv4Stack: a VM não tem rota IPv6 e a OpenWeather publica AAAA; com o Netty 4.2 (Boot 4)
+      # as chamadas de saída ficavam penduradas até o timeout (incidente 2026-12-09).
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx128m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -Djava.net.preferIPv4Stack=true
     mem_limit: 420m
     logging:
       driver: json-file

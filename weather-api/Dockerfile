@@ -22,6 +22,6 @@ COPY --from=builder /app/target/weather-api-*.jar app.jar
 
 EXPOSE 8080
 
-ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx128m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m"
+ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx128m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -Djava.net.preferIPv4Stack=true"
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

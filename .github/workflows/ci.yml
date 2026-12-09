@@ -394,7 +394,8 @@ jobs:
     needs: [gateway-api, nps-api, frontend, weather-api, contract, docker-build, docs, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # O build Java na VM (1/8 OCPU) passa de 30 min; 40 cortou o deploy da v1.4.0 no meio (2026-12-09).
+    timeout-minutes: 75
     # Use secrets do ENVIRONMENT (não do repositório) com "Deployment branches: main".
     environment:
       name: production
@@ -488,12 +489,17 @@ jobs:
           dc() { "${SUDO[@]}" env NGINX_CONF=nginx.prod.conf COMPOSE_PARALLEL_LIMIT=1 \
                    docker compose --profile prod "$@" </dev/null; }
 
-          # Um serviço por vez: a VM não comporta builds em paralelo.
+          # Fase 1, só build (um serviço por vez; a VM não comporta builds em paralelo). Os containers
+          # antigos seguem no ar: se o job for cancelado aqui, nada é derrubado (2026-12-09: o
+          # `up --build` cancelado deixou o gateway criado e parado por 13 h).
           for svc in $services; do
-            echo "::group::rebuild $svc"
-            dc up --build -d "$svc"
+            echo "::group::build $svc"
+            dc build "$svc"
             echo "::endgroup::"
           done
+          # Fase 2: troca os containers de uma vez, já com as imagens prontas (segundos).
+          # shellcheck disable=SC2086
+          [ -n "$services" ] && dc up -d --no-build $services
 
           if [ "$full" = 1 ]; then
             dc up -d --remove-orphans          # postgres, seeds e certbot
