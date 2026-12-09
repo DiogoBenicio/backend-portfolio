@@ -6,7 +6,7 @@
 
 Portfólio técnico com 5 microsserviços interconectados demonstrando arquitetura hexagonal, SOA, segurança em camadas e infraestrutura containerizada. Deploy em produção na Oracle Cloud (OCI) com HTTPS via Let's Encrypt.
 
-[![Version](https://img.shields.io/badge/version-v1.4.1-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.4.1)
+[![Version](https://img.shields.io/badge/version-v1.4.2-blue?style=flat-square)](https://github.com/DiogoBenicio/backend-portfolio/releases/tag/v1.4.2)
 [![Live](https://img.shields.io/badge/live-diogoportfolio.opiniaolivre.com-green?style=flat-square)](https://diogoportfolio.opiniaolivre.com)
 [![CI](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DiogoBenicio/backend-portfolio/actions/workflows/ci.yml)
 
@@ -304,6 +304,9 @@ make dev
 ---
 
 ## Changelog
+
+### v1.4.2 — 2026-12-09
+- Deploy mais rápido: o frontend é compilado no runner do CI e enviado pronto para a VM, em vez de levar mais de 30 min no `next build` da VM de 1/8 OCPU
 
 ### v1.4.1 — 2026-12-09
 - **Correção de incidente (PM-003):** o deploy da v1.4.0 foi cancelado no meio e deixou as APIs fora do ar; o deploy passa a construir todas as imagens antes de trocar os containers e ganha limite de 75 min
