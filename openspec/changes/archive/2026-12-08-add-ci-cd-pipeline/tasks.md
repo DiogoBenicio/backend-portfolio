@@ -16,8 +16,12 @@
 
 ## 4. Ativação (operador)
 
-- [ ] 4.0 Na VM: confirmar `/portfolio` limpo e na `main` (`git status`), sem `package-lock.json` não versionados, e `NGINX_CONF=nginx.prod.conf` no `.env`; conferir memória livre e swap (`free -m`)
-- [ ] 4.1 Na VM: criar par de chaves dedicado ao deploy e adicionar a pública com `restrict` ao `authorized_keys` do usuário de deploy
-- [ ] 4.2 No GitHub: criar environment `production` com *Deployment branches* = `main` e, nele (não no repositório), os secrets `OCI_SSH_HOST`, `OCI_SSH_USER`, `OCI_SSH_KEY`, `OCI_SSH_KNOWN_HOSTS` (`ssh-keyscan <host>`) e variável `PROD_DOMAIN`
-- [ ] 4.3 Fazer push na `main` e verificar o run verde com o smoke test passando
+- [x] 4.0 Na VM: confirmar `/portfolio` limpo e na `main` (`git status`), sem `package-lock.json` não versionados, e `NGINX_CONF=nginx.prod.conf` no `.env`; conferir memória livre e swap (`free -m`) (VM limpa na main, NGINX_CONF=nginx.prod.conf e swap de 2 GB conferidos no deploy da v1.3.0)
+- [x] 4.1 Na VM: criar par de chaves dedicado ao deploy e adicionar a pública com `restrict` ao `authorized_keys` do usuário de deploy (chave ed25519 `github-actions-deploy` com `restrict` no authorized_keys do ubuntu)
+- [x] 4.2 No GitHub: criar environment `production` com *Deployment branches* = `main` e, nele (não no repositório), os secrets `OCI_SSH_HOST`, `OCI_SSH_USER`, `OCI_SSH_KEY`, `OCI_SSH_KNOWN_HOSTS` (`ssh-keyscan <host>`) e variável `PROD_DOMAIN` (environment `production` restrito à main, 4 secrets OCI_SSH_* e variável PROD_DOMAIN)
+- [x] 4.3 Fazer push na `main` e verificar o run verde com o smoke test passando (deploy, smoke HTTP e smoke E2E verdes (run 48194340293, job deploy rerodado em 2026-12-08))
 - [ ] 4.4 (Opcional) Branch protection na `main` exigindo o check `CI`
+
+## Pendências no arquivamento (2026-12-08)
+
+A 4.4 (branch protection, opcional) foi consolidada em [`docs/runbooks/pendencias-operador.md`](../../../../docs/runbooks/pendencias-operador.md).
