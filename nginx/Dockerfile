@@ -28,7 +28,7 @@ COPY .frontend-dist/ /app/out/
 FROM frontend-${FRONTEND_SOURCE} AS frontend
 
 # ─── Stage 2: nginx servindo arquivos estáticos ───────────────
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 
 # envsubst (pacote gettext) — usado pelo entrypoint para renderizar ${DOMAIN}
 RUN apk upgrade --no-cache && apk add --no-cache gettext
